@@ -1,0 +1,151 @@
+<div class="container admin-container">
+    <!-- Sección donde estarán los diferentes formularios -->
+    <div class="content-area">
+        <!-- Sección de Alta Usuario (Oculta por defecto) -->
+        <form method="POST" action="{{ url_for('admin') }}" id="registerForm">
+            <input type="hidden" name="action" value="create_employee">
+            <div id="alta-miembro-form" class="form-section" style="display: none;">
+                <h3>Registro de Miembro</h3>
+                <form id="create-employee-form">
+                    <div class="form-group">
+                        <label for="name">Nombre:</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastname">Apellido:</label>
+                        <input type="text" class="form-control" id="lastname" name="lastname" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dni">DNI:</label>
+                        <input type="text" class="form-control" id="dni" name="dni" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Dirección:</label>
+                        <input type="text" class="form-control" id="address" name="address" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="locality">Localidad:</label>
+                        <input type="text" class="form-control" id="locality" name="locality" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Teléfono:</label>
+                        <input type="text" class="form-control" id="phone" name="phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email:</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="start_date">Fecha de inicio:</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="insurance">Seguro:</label>
+                        <input type="text" class="form-control" id="insurance" name="insurance" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="affiliate_number">Número de afiliado:</label>
+                        <input type="text" class="form-control" id="affiliate_number" name="affiliate_number" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="condition">Condición:</label>
+                        <select class="form-control" id="condition" name="condition" required>
+                            <option value="voluntariado">Voluntariado</option>
+                            <option value="personal_rentado">Personal Rentando</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Registrar Miembro</button>
+                </form>
+            </div>
+        </form>
+
+        <!-- Sección de Eliminar Empleado (Oculta por defecto) -->
+        <div id="eliminar-miembro-form" class="form-section" style="display: none;">
+            <h3>Eliminar Empleado</h3>
+            <form method="POST" action="{{ url_for('admin') }}">
+                <input type="hidden" name="action" value="delete_employee">
+                <div class="form-group">
+                    <label for="employee_id">Nombre de Empleado a eliminar:</label>
+                    <select class="form-control" id="employee_id" name="employee_id" required>
+                        {% for employee in empleados %}
+                            <option value="{{ employee.id }}">{{ employee.name }} {{ employee.lastname }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-danger">Eliminar Empleado</button>
+            </form>
+        </div>
+        
+        <!-- Sección de Gestión de Empleados (Oculta por defecto) -->
+        <div class="employees-listview-container">
+            <h3>Gestionar Empleados</h3>
+            {% if empleados %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        {% for key in empleados[0].keys() %}
+                            {% if key not in ['id', 'user_id', 'created_at', 'updated_at'] %}
+                                <th>{{ key }}</th>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Recorremos la lista de usuarios (empleados) -->
+                    {% for employee in empleados %}
+                    <tr>
+                        {% for key, value in employee.items() %}
+                            {% if key not in ['id', 'user_id', 'created_at', 'updated_at'] %}
+                                <td>
+                                    {% if value is none %}
+                                        -
+                                    {% elif value is iterable and not value is string %}
+                                        <!-- Si el valor es una colección, mostramos una lista -->
+                                        <ul>
+                                            {% for item in value %}
+                                            <li>{{ item }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% elif value is boolean %}
+                                        <!-- Si el valor es booleano, mostrar "Sí" o "No" -->
+                                        {{ 'Sí' if value else 'No' }}
+                                    {% else %}
+                                        {{ value }}
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No hay empleados registrados.</p>
+            {% endif %}
+        </div>
+        
+    </div>
+</div>
+
+<!-- Script para mostrar/ocultar las secciones -->
+<script>
+$(document).ready(function() {
+    // Mostrar el formulario de Alta Usuario
+    $('#show-alta-miembro-form').click(function() {
+        $('.form-section').hide(); // Ocultar todos los formularios
+        $('#alta-miembro-form').show(); // Mostrar el formulario de Alta Usuario
+    });
+
+    // Mostrar el formulario de Eliminar Usuario
+    $('#show-eliminar-empleado-form').click(function() {
+        $('.form-section').hide(); // Ocultar todos los formularios
+        $('#eliminar-miembro-form').show(); // Mostrar el formulario de Eliminar Usuario
+    });
+
+    // Mostrar el formulario de Gestionar Empleados
+    $('#show-gestionar-empleados').click(function() {
+        $('.form-section').hide(); // Ocultar todos los formularios
+        $('#gestionar-empleados-form').show(); // Mostrar el formulario de Gestionar Empleados
+    });
+});
+</script>

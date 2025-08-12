@@ -1,0 +1,32 @@
+<!-- Begin alerts -->                
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category, message in messages %}
+<script>
+    const traduccion = { 'success': 'Éxito', 'error': 'Error', 'warning': 'Advertencia', 'info': 'Información' };
+    const categoria = "{{ category }}"; 
+Swal.fire({
+    title: traduccion[categoria] + " !",
+    // success , error , warning ,info
+
+    text: "{{ message }}",
+    // Custom message flashed from your flask routes
+
+    icon: "{{ category }}" == "danger" ? "error" : "{{ category }}",
+
+    // success , error , warning ,info
+        
+    customClass: {
+        popup: 'custom-popup-class',
+        title: 'custom-title-class',
+        content: 'custom-content-class'
+    }
+
+});
+
+</script>
+{% endfor %}
+{% endif %}
+{% endwith %}
+
+<!-- End alerts -->

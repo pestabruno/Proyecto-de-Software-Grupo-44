@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+
+{% block title %}Mi Perfil{% endblock %}
+
+{% block head %}
+    {{super()}}
+    <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+{% endblock %}
+{% block content %}
+<div class="home-container">
+        
+    <div class="body-container-profile">
+        <div class="sub-container-profile">
+            <h3>Detalles del Usuario</h3>
+            <div class="profile-info-item">
+                <label for="alias">Alias</label>
+                <p id="alias">{{user['alias']}}</p>
+            </div>
+    
+            <div class="profile-info-item">
+                <label for="email">Email</label>
+                <p id="email">{{user['email']}}</p>
+            </div>
+        </div>
+
+        <div class="sub-container-profile">
+            <h3>Detalles de Cuenta</h3>
+            
+            
+            <div class="profile-info-item">
+                <label for="status">Estado</label>
+                {% if user['status'] %}
+                <p id="status">Activo</p>
+                {% else %}
+                <p id="status">Inactivo</p>
+                {% endif %}
+            </div>
+            
+            <div class="profile-info-item">
+                <label for="role">Rol asignado</label>
+                <p id="role">{{role}}</p>
+            </div>
+            <div class="profile-info-item-btn">
+                <a class="password-change-btn" href="{{url_for('user_auth.cambiar_contraseña')}}">Modificar Contraseña</a>
+            </div>
+        </div>
+
+    </div>
+
+
+</div>
+{% endblock %}

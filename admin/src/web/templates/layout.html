@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% block head %}
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>{% block title %}{% endblock %}</title>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="{{ url_for('static', filename='layout.css') }}">
+
+        <link rel="icon" type="image/png" href="{{ url_for('static', filename='/img/favicon.png') }}">
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    {% endblock %}
+</head>
+<body class="{% block body_class %}default-body-class{% endblock %}">
+    {% include "sweetalerts.html" %}
+
+    <nav class="navbar navbar-expand-md">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('inicio') }}">
+                <img src="{{ url_for('static', filename='/img/logo-cedica.png') }}" alt="cedica logo">
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNav" aria-controls="offcanvasNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if 'authenticated' in session and session['authenticated'] %}
+                        {%if has_permission('jya_index', session['role'])%}    
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('jya.jya') }}">J&A</a>
+                        </li>
+                        {%endif%}
+                        {%if has_permission('ecuestre_index', session['role'])%}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('ecuestre.ecuestre') }}">Ecuestre</a>
+                        </li>
+                        {%endif%}
+                        {%if has_permission('team_index', session['role'])%}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('team.equipo') }}">Equipo</a>
+                        </li>
+                        {%endif%}
+                    {% endif %}
+                </ul>
+                
+                {% if 'authenticated' in session and session['authenticated'] %}
+                <div class="dropdown" id="dropdown-layout-menu">
+                    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="{{ url_for('static', filename='/img/profile-icon.svg') }}" alt="profile button">
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                        {%if has_permission('user_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('user_admin.usuarios') }}">Usuarios</a></li>
+                        {% endif %}
+                        {%if has_permission('charges_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('charges.cobros') }}">Cobros</a></li>
+                        {% endif %}
+                        {%if has_permission('payment_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('payments.pagos') }}">Pagos</a></li>
+                        {% endif %}
+                        {%if has_permission('articles_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('articles.articulos') }}">Contenidos</a></li>
+                        {% endif %}
+
+                        {%if has_permission('reports_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('reports.reportes') }}">Reportes</a></li>
+                        {% endif %}
+                        {% if has_permission('contacts_index', session['role'])%}
+                            <li><a class="dropdown-item" href="{{ url_for('contacts.contactos') }}">Contactos</a></li>
+                        {% endif %}
+
+                        <li><a class="dropdown-item" href="{{ url_for('perfil') }}">Mi Perfil</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('user_auth.cerrar_sesion') }}">Cerrar sesión</a></li>
+
+                    </ul>
+                </div>
+                
+                {% else %}
+                <div class="button-container-login">
+                            {% if request.path != '/iniciar_sesion' %}
+                            <a class="btn btn-secondary" href="{{ url_for('user_auth.iniciar_sesion') }}">Iniciar sesión</a>
+                            {% endif %}
+                        </div>
+                {% endif %}
+
+
+            </div>
+        </div>
+    </nav>
+
+    <!-- Offcanvas para pantallas pequeñas -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNav" aria-labelledby="offcanvasNavLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="offcanvasNavLabel">Menú</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        
+        <div class="offcanvas-body">
+            {% if 'authenticated' in session and session['authenticated'] %}
+
+            <ul class="navbar-nav">
+                
+                {%if has_permission('user_index', session['role'])%}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('user_admin.usuarios') }}">Usuarios</a>
+                    </li>
+                {% endif %}
+                
+                {%if has_permission('jya_index', session['role'])%}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('jya.jya') }}">J&A</a>
+                </li>
+                {%endif%}
+                {%if has_permission('ecuestre_index', session['role'])%}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('ecuestre.ecuestre') }}">Ecuestre</a>
+                </li>
+                {%endif%}
+                {%if has_permission('team_index', session['role'])%}
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('team.equipo') }}">Equipo</a>
+                </li>
+                {%endif%}
+                {%if has_permission('payment_index', session['role'])%}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('payments.pagos') }}">Pagos</a>
+                    </li>
+                {% endif %}
+                {%if has_permission('charges_index', session['role'])%}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('charges.cobros') }}">Cobros</a>
+                    </li>
+                {% endif %}
+                {%if has_permission('articles_index', session['role'])%}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('articles.articulos') }}">Artículos</a>
+                    </li>
+                {% endif %}
+                {%if has_permission('reports_index', session['role'])%}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('reports.reportes') }}">Reportes</a>
+                            </li>
+                {% endif %}
+                {% if has_permission('contacts_index', session['role'])%}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('contacts.contactos') }}">Contactos</a>
+                    </li>
+                {% endif %}
+            </ul>
+            {% endif %}
+            {% if 'authenticated' in session and session['authenticated'] %}
+                <a class="nav-link logout-btn" href="{{ url_for('user_auth.cerrar_sesion') }}">Cerrar sesión</a>
+            {% else %}
+                {% if request.path != '/login' %}
+                    <a class="nav-link login-btn" href="{{ url_for('user_auth.iniciar_sesion') }}">Iniciar sesión</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Botón de modo claro/oscuro -->
+    <div class="tdnn" id="mode-toggle">
+        <div class="moon"></div>
+    </div>
+
+    <!-- Contenedor de contenido principal -->
+    <div id="content-container" class="{% block content_class %}default-content-class{% endblock %}">
+        {% block content %} {% endblock %}
+    </div>
+
+    <script>
+
+
+        (function() {
+            // Al cargar la página, revisa el tema guardado en localStorage
+            const savedTheme = localStorage.getItem('theme');
+    
+            if (savedTheme === 'light') {
+                // Si el tema guardado es 'light', aplica las clases necesarias
+                document.body.classList.add('light');
+                document.querySelector('.moon').classList.add('sun');
+                document.querySelector('.tdnn').classList.add('day');
+            } else {
+                // De lo contrario, aseguramos que no haya clases aplicadas
+                document.body.classList.remove('light');
+                document.querySelector('.moon').classList.remove('sun');
+                document.querySelector('.tdnn').classList.remove('day');
+            }
+            document.body.style.visibility = 'visible';
+        })();
+    </script>
+
+    <script>
+        $(document).ready(function() {
+            $('.tdnn').click(function () {
+                if (document.body.classList.contains('light')) {
+                    // Si está en 'light', cambiar a 'dark'
+                    document.body.classList.remove('light');
+                    $(".moon").removeClass('sun');
+                    $(".tdnn").removeClass('day');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    // Si está en 'dark', cambiar a 'light'
+                    document.body.classList.add('light');
+                    $(".moon").addClass('sun');
+                    $(".tdnn").addClass('day');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        });
+    </script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Detectar si es un dispositivo táctil
+        var isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
+    
+        // Inicializar los popovers
+        var popoverTriggerList = [].slice.call(document.querySelectorAll('.popover-button'));
+        var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            var trigger = isTouchDevice ? 'click' : 'hover focus';
+            return new bootstrap.Popover(popoverTriggerEl, {
+                trigger: trigger
+            });
+        });
+    
+        // Si no es un dispositivo táctil, agregar evento para cerrar el popover al quitar el mouse
+        if (!isTouchDevice) {
+            popoverTriggerList.forEach(function(popoverTriggerEl) {
+                popoverTriggerEl.addEventListener('mouseleave', function() {
+                    var popover = bootstrap.Popover.getInstance(popoverTriggerEl);
+                    if (popover) {
+                        popover.hide();
+                    }
+                });
+            });
+        }
+    });
+    </script>
+    
+    <script>
+        function getPreviousPage() {
+            let history = JSON.parse(localStorage.getItem('pageHistory')) || [];
+            
+            if (history.length > 1) {
+                // Elimina la página actual de la pila (último elemento)
+                let previousPage = history.pop();
+                
+                // Actualiza el localStorage con el nuevo historial
+                localStorage.setItem('pageHistory', JSON.stringify(history));
+                
+                return previousPage;
+            }
+
+            return null; // No hay página previa
+        }
+
+        function savePageState(url, state) {
+            let history = JSON.parse(localStorage.getItem('pageHistory')) || [];
+            history.push({ url: url, state: state });
+            localStorage.setItem('pageHistory', JSON.stringify(history));
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.min.js"></script>
+
+
+</body>
+
+</html>

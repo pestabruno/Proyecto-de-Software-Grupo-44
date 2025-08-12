@@ -1,0 +1,132 @@
+{% extends "layout.html" %}
+
+{% block title %}Reportes{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='reports.css') }}">
+    <script>
+        function toggleGraph(graphId) {
+            var graphs = document.querySelectorAll('.graph-container');
+            graphs.forEach(function(graph) {
+                graph.style.display = 'none';  // Ocultar todos los gráficos
+            });
+            var graphToShow = document.getElementById(graphId);
+            if (graphToShow) {
+                graphToShow.style.display = 'block';  // Mostrar el gráfico seleccionado
+            }
+        }
+    </script>
+{% endblock %}
+
+{% block content %}
+<div class="report-tables-container">
+    <h2>Cargos en Deuda</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>JyA</th>
+                <th>Fecha de Pago</th>
+                <th>Monto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for charge in charges %}
+            <tr>
+                <td>{{ charge.jya_name }}</td>
+                <td>{{ charge.payment_date }}</td>
+                <td>{{ charge.amount }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3">No hay cargos en deuda.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Ranking de Propuestas</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Propuesta</th>
+                <th>Ranking</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in ranking %}
+            <tr>
+                <td>{{ item.proposal }}</td>
+                <td>{{ item.count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No hay propuestas para mostrar.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Caballos por Sede</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Sede</th>
+                <th>Cantidad de Caballos</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for hor in horse %}
+            <tr>
+                <td>{{ hor.location }}</td>
+                <td>{{ hor.horse_count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No hay información sobre caballos por sede.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+    <div class="graph-section">
+        <h2>Gráficos</h2>
+        <!-- Botones para mostrar los gráficos -->
+        <div class="graph-buttons-container">
+            <button onclick="toggleGraph('graph-scholarship')">Gráfico de Becados y No Becados</button>
+            <button onclick="toggleGraph('graph-income')">Gráfico de Ingresos por Mes</button>
+            <button onclick="toggleGraph('graph-cud')">Gráfico de Personas con y sin CUD</button>
+        </div>
+
+        <!-- Contenedores de gráficos -->
+        <div id="graph-scholarship" class="graph-container">
+            
+            {% if  becas %}
+                <img src="{{ url_for('static', filename='graphs/scholarship_pie.png') }}" alt="Gráfico de Becados" class="imagenGrafico">
+                <img src="{{ url_for('static', filename='graphs/scholarship_bar.png') }}" alt="Gráfico de Becados"class = "imagenGrafico">
+            {% else %}
+                <p> No hay datos disponibles</p>
+            {% endif %}
+        </div>
+
+        <div id="graph-income" class="graph-container">
+            {% if  cargos %}
+                <img src="{{ url_for('static', filename='graphs/income_stacked_bar.png') }}" alt="Gráfico de Ingresos">
+            {% else %}
+                <p> No hay datos disponibles</p>
+            {% endif %}
+        </div>
+
+        <div id="graph-cud" class="graph-container">
+            {% if  cud %}
+                <img src="{{ url_for('static', filename='graphs/cud_bar_chart.png') }}" alt="Gráfico de CUD">
+            {% else %}
+                <p> No hay datos disponibles</p>
+            {% endif %}
+        </div>
+    </div>
+
+
+{% endblock %}

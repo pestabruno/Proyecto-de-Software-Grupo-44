@@ -1,0 +1,694 @@
+{% extends "layout.html" %}
+{% block title %}Usuarios - CEDICA{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='usuarios.css') }}">
+
+{% endblock %}
+
+{% block body_class %}usuarios-body{% endblock %}
+{% block content_class %}usuarios-container{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="header-container">
+        <h1 class="page-title">Sistema de administración de usuarios</h1>
+        <div class="search-filter-container">
+
+            {% if query %}
+                <input type="text" class="form-control search-input" placeholder="email, alias..." id="searchInput" value="{{ query }}">
+            {% else %}
+                <input type="text" class="form-control search-input" placeholder="email, alias..." id="searchInput">
+            {% endif %}
+        </div>
+        <div class="dropdown" id="filter-role-dd">
+            <button id="roleFilterBtn" class="btn btn-custom btn-filter dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-filter"></i> Roles
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="roleFilterBtn">
+                <li><a class="dropdown-item" href="#" data-role-id="all">Todos los roles</a></li>
+                <li><a class="dropdown-item" href="#" data-role-id="0">Sin rol asignado</a></li>
+                {% for rol in roles %}
+                <li><a class="dropdown-item" href="#" data-role-id="{{ rol.id }}">{{ rol.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <button id="clearRoleFilterBtn" class="btn btn-custom btn-filter d-none">
+            <i class="fas fa-times"></i> Limpiar filtro de roles
+        </button>
+    </div>
+
+    <div id="table-usuarios">
+        <div class="table-responsive">
+            {% if users %}
+            <table class="table table-striped table-hover table-custom">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="activo">
+                            Estado <i class="fas fa-sort"></i> 
+                            <span class="sort-icon"></span>
+                        </th>
+                        {% for key in users[0].keys() %}
+                            {% if key not in ['id', 'role_id', 'created_at', 'updated_at', 'activo', 'employee_id'] %}
+                                {% if key in ['email', 'alias'] %}
+                                    <th class="sortable" data-sort="{{ key }}">
+                                        {{ key|pascalcase }} <i class="fas fa-sort"></i> 
+                                        <span class="sort-icon"></span>
+                                    </th>
+                                {% else %}
+                                    <th>{{ key|pascalcase }}</th>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            {%if has_permission('user_update', session['role'])%}
+                                {% if user.activo %}
+                                    <button type="button" class="btn btn-danger" data-user-id="{{user.id}}">
+                                        <i class="bi bi-person-x-fill"></i> Desactivar
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-success" data-user-id="{{user.id}}"> 
+                                        <i class="bi bi-person-check-fill"></i> Activar
+                                    </button>
+                                    
+                                {% endif %}
+                            {% else %}
+                                {% if user.activo %}
+                                    <button type="button" class="btn btn-danger" data-user-id="{{user.id}}" disabled>
+                                        <i class="bi bi-person-x-fill"></i> Desactivar
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-success" data-user-id="{{user.id}}" disabled> 
+                                        <i class="bi bi-person-check-fill"></i> Activar
+                                    </button>
+                                    
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        {% for key, value in user.items() %}
+                            {% if key not in ['id', 'role_id', 'created_at', 'updated_at', 'activo', 'employee_id'] %}
+                                <td>
+                                    {% if value is none %}
+                                        -
+                                    {%else%}
+                                        {{ value }}
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="button-container-usuarios">
+                            {%if has_permission('user_update', session['role'])%}
+                            <button class="btn btn-custom btn-edit" data-user-id="{{ user['id'] }}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% endif %}
+                            {%if has_permission('user_destroy', session['role'])%}
+                            <button class="btn btn-custom btn-delete" data-user-id="{{ user['id'] }}">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                            {% endif %}
+                            {% if user['employee_id'] %}
+                            <button class="btn btn-custom btn-view" onclick="searchEmployeeInfo('{{user['email']}}')">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No hay Usuarios registrados.</p>
+            {% endif %}
+        </div>
+        {%if users %}
+        <div class="pager-container">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="#" 
+                            data-current-page="{{ current_page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-role_id="{{ role_id|default('', true)|e }}"
+                            onclick="handlePreviousPage(this)"
+                            aria-label="Previous" 
+                            {% if current_page == 1 %}disabled{% endif %}>
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    
+                    {% for page in range(start_page, end_page + 1) %}
+                        <li class="page-item {% if page == current_page %}active{% endif %}">
+                            <a class="page-link" href="#" 
+                            data-page="{{ page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-role_id="{{ role_id|default('', true)|e }}"
+                            onclick="handlePageClick(this)">
+                                {{ page }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                    
+                    <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+                            <a class="page-link" href="#" 
+                            data-current-page="{{ current_page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-role_id="{{ role_id|default('', true)|e }}"
+                            onclick="handleNextPage(this)"
+                            aria-label="Next" 
+                            {% if current_page == total_pages %}disabled{% endif %}>
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="btn-container">
+        {%if has_permission('user_new', session['role'])%}
+        <button class="btn btn-custom btn-add" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="fas fa-plus"></i> Añadir Usuario
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+
+
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalLabel">Añadir Usuario</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('user_admin.usuarios') }}" id="userRegisterForm" class="user-form">
+                    <input type="hidden" name="action" value="create_user">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email">Email:</label>
+                            <input type="email" class="form-control user-input" id="email" name="email" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="alias">Alias:</label>
+                            <input type="text" class="form-control user-input" id="alias" name="alias" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="password">Contraseña:</label>
+                            <input type="password" class="form-control user-input" id="password" name="password" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="password2">Repetir contraseña:</label>
+                            <input type="password" class="form-control user-input" id="password2" name="password2" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="activo">Activo:</label>
+                            <select class="form-control user-input" id="activo" name="activo" required>
+                                <option value="1">Si</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="role_id">Rol:</label>
+                            <select class="form-control user-input" id="role_id" name="role_id" required>
+                                <option value="">Seleccionar...</option>
+                                {% for rol in roles %}
+                                    <option value="{{ rol.id }}">{{ rol.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button button="submit" class="btn btn-custom btn-add" id="btn-user_register">
+                    <i class="fas fa-plus"></i> Añadir Usuario
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Update Modal -->
+<div class="modal fade" id="updateModal" tabindex="-1" aria-labelledby="updateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateModalLabel">Actualizar Usuario</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="userUpdateForm" class="user-form">
+                    <input type="hidden" id="update_user_id" name="id">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="update_email">Email:</label>
+                            <input type="email" class="form-control user-input" id="update_email" name="email" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="update_alias">Alias:</label>
+                            <input type="text" class="form-control user-input" id="update_alias" name="alias" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="update_role_id">Rol:</label>
+                            <select class="form-control user-input" id="update_role_id" name="role_id" required>
+                                <option value="">Seleccionar...</option>
+                                {% for rol in roles %}
+                                    <option value="{{ rol.id }}">{{ rol.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-custom btn-update" id="btn-user_update">
+                    <i class="fas fa-save"></i> Actualizar Usuario
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables
+    var total_pages = {{ total_pages }};
+    var current_page = 1;
+    var searchTimeout;   
+    var searchQuery = '';
+    var currentSort = '';
+    var currentOrder = 'asc';
+    var currentRoleFilter = null;
+
+    // Function declarations
+    function attachStatusListeners() {
+        document.querySelectorAll('#table-usuarios .btn-success, #table-usuarios .btn-danger').forEach(button => {
+            button.addEventListener('click', function() {
+                const userId = this.closest('tr').querySelector('.btn-delete').getAttribute('data-user-id');
+                const isCurrentlyActive = this.classList.contains('btn-danger');
+
+                // Disable the button during the AJAX call
+                this.disabled = true;
+
+                $.ajax({
+                    url: '{{ url_for("user_admin.usuarios") }}',
+                    type: 'POST',
+                    data: {
+                        id: userId,
+                        action: 'flip_user_status'
+                    },
+                    success: (data) => {
+                        if (data.success) {
+                            // Update the button
+                            if (isCurrentlyActive) {
+                                this.classList.remove('btn-danger');
+                                this.classList.add('btn-success');
+                                this.innerHTML = '<i class="bi bi-person-check-fill"></i> Activar';
+                            } else {
+                                this.classList.remove('btn-success');
+                                this.classList.add('btn-danger');
+                                this.innerHTML = '<i class="bi bi-person-x-fill"></i> Desactivar';
+                            }
+                            attachStatusListeners();
+                            // Show success message
+                            Swal.fire('Actualizado', 'El estado del usuario ha sido actualizado.', 'success');
+                        } else {
+                            Swal.fire('Error', 'No se pudo actualizar el estado del usuario.', 'error');
+                        }
+                    },
+                    error: () => {
+                        Swal.fire('Error', 'Hubo un problema al comunicarse con el servidor.', 'error');
+                    },
+                    complete: () => {
+                        // Re-enable the button
+                        this.disabled = false;
+                    }
+                });
+            });
+        });
+    }
+
+    function addSortListeners() {
+        const headers = document.querySelectorAll('th.sortable');
+        headers.forEach(header => {
+            header.addEventListener('click', function() {
+                const sort = this.getAttribute('data-sort');
+                if (currentSort === sort) {
+                    currentOrder = currentOrder === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSort = sort;
+                    currentOrder = 'asc';
+                }
+                loadPage(1, searchQuery, currentSort, currentOrder, currentRoleFilter);
+                updateSortIcons(this);
+            });
+        });
+    }
+
+    function addRoleFilterListeners() {
+        const roleFilterBtn = document.getElementById('roleFilterBtn');
+        const clearRoleFilterBtn = document.getElementById('clearRoleFilterBtn');
+        const dropdownItems = document.querySelectorAll('#content-container .dropdown-menu .dropdown-item');
+
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const roleId = this.getAttribute('data-role-id');
+                
+                if (roleId === 'all') {
+                    clearRoleFilter();
+                } else {
+                    applyRoleFilter(roleId, this.textContent);
+                }
+            });
+        });
+
+        clearRoleFilterBtn.addEventListener('click', clearRoleFilter);
+    }
+
+    function clearRoleFilter() {
+        currentRoleFilter = null;
+        document.getElementById('roleFilterBtn').classList.remove('d-none');
+        document.getElementById('clearRoleFilterBtn').classList.add('d-none');
+        
+        loadPage(1, searchQuery, currentSort, currentOrder, currentRoleFilter);
+    }
+
+    function applyRoleFilter(roleId, roleName) {
+        currentRoleFilter = roleId;
+        document.getElementById('roleFilterBtn').classList.add('d-none');
+        document.getElementById('clearRoleFilterBtn').classList.remove('d-none');
+        document.getElementById('clearRoleFilterBtn').textContent = `Limpiar filtro: ${roleName}`;
+        loadPage(1, searchQuery, currentSort, currentOrder, currentRoleFilter);
+    }
+
+    function updateSortIcons(clickedHeader) {
+        const headers = document.querySelectorAll('th.sortable');
+        headers.forEach(header => {
+            header.querySelector('.sort-icon').textContent = '';
+        });
+        
+        const icon = clickedHeader.querySelector('.sort-icon');
+        icon.textContent = currentOrder === 'asc' ? '▲' : '▼';
+    }
+
+    function initializeEditButtons() {
+        document.querySelectorAll('.btn-edit').forEach(button => {
+            button.addEventListener('click', function() {
+                const userId = this.getAttribute('data-user-id');
+                loadUserData(userId);
+            });
+        });
+    }
+
+    function loadPage(page, query, sort, order, role_id) {
+        if (page < 1 || page > total_pages) {
+            return;
+        }
+        var currentScroll = $(window).scrollTop();
+        $.ajax({
+            url: '{{ url_for("user_admin.get_users") }}',
+            type: 'GET',
+            data: {
+                page: page,
+                query: query,
+                sort: sort,
+                order: order,
+                role: role_id,
+            },
+            success: function(data) {
+                $('#table-usuarios').html(data.table_html);
+                if(data.total_pages > 0){
+                    current_page = page;
+                    total_pages = data.total_pages;
+                }
+                $(window).scrollTop(currentScroll);
+                attachStatusListeners();
+                addSortListeners();
+                initializeEditButtons();
+            },
+        });
+    }
+
+    function loadUserData(userId) {
+        fetch(`{{ url_for("user_admin.get_user") }}?id=${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.id) {
+                document.getElementById('update_user_id').value = data.id;
+                document.getElementById('update_email').value = data.email;
+                document.getElementById('update_alias').value = data.alias;
+                document.getElementById('update_role_id').value = data.role_id;
+
+                var updateModal = new bootstrap.Modal(document.getElementById('updateModal'));
+                updateModal.show();
+            } else {
+                Swal.fire('Error', 'No se pudo cargar la información del usuario.', 'error');
+            }
+        })
+        .catch(error => {
+            Swal.fire('Error', 'Hubo un problema al comunicarse con el servidor.', 'error');
+            console.error('Error en la solicitud fetch:', error);
+        });
+    }
+
+    function searchEmployeeInfo(email){
+        localStorage.setItem('searchEmployee', email);
+        window.open("{{ url_for('team.equipo') }}", "_blank" );
+    }
+
+    function handlePreviousPage(element) {
+        var currentPage = parseInt(element.getAttribute('data-current-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var role_id = element.getAttribute('data-role_id');
+
+        loadPage(currentPage - 1, query, sort, order, role_id);
+    }
+
+    function handleNextPage(element){
+        var currentPage = parseInt(element.getAttribute('data-current-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var role_id = element.getAttribute('data-role_id');
+
+        loadPage(currentPage + 1, query, sort, order, role_id);
+    }
+
+    function handlePageClick(element) {
+        var page = parseInt(element.getAttribute('data-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var role_id = element.getAttribute('data-role_id');
+
+        loadPage(page, query, sort, order, role_id);
+    }
+
+    function checkUrlForRoleFilter() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const roleParam = urlParams.get('role');
+        
+        if (roleParam) {
+            const roleElement = document.querySelector(`.dropdown-item[data-role-id="${roleParam}"]`);
+            if (roleElement) {
+                applyRoleFilter(roleParam, roleElement.textContent);
+            }
+        }
+    }
+
+    // Main initialization
+    document.addEventListener('DOMContentLoaded', function() {
+        addSortListeners();
+        addRoleFilterListeners();
+        checkUrlForRoleFilter();
+        attachStatusListeners();
+        initializeEditButtons();
+
+        var modals = document.querySelectorAll('.modal');
+        modals.forEach(function(modal) {
+            new bootstrap.Modal(modal);
+        });
+
+        const userTable = document.getElementById('table-usuarios');
+        if (userTable) {
+            userTable.addEventListener('click', function(event) {
+                if (event.target.classList.contains('btn-delete')) {
+                    const button = event.target; // Guarda referencia al botón
+                    const userId = button.getAttribute('data-user-id');
+
+                    Swal.fire({
+                        title: '¿Estás seguro?',
+                        text: "¿Quieres eliminar este usuario? Esta acción no se puede deshacer.",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Sí, eliminar',
+                        cancelButtonText: 'Cancelar'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            button.disabled = true; // Deshabilitar el botón durante la acción
+                            
+                            fetch('{{ url_for("user_admin.usuarios") }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json', // Indica que los datos se envían en formato JSON
+                                },
+                                body: JSON.stringify({
+                                    id: userId,
+                                    action: 'delete_user',
+                                    page: current_page
+                                }),
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    document.getElementById('table-usuarios').innerHTML = data.table_html;
+                                    attachStatusListeners();
+                                    Swal.fire('Eliminado!', 'El usuario ha sido eliminado.', 'success');
+                                } else {
+                                    Swal.fire('Error!', data.error, 'error');
+                                }
+                            })
+                            .catch(() => {
+                                Swal.fire('Error!', 'No se pudo eliminar el usuario.', 'error');
+                            })
+                            .finally(() => {
+                                button.disabled = false; // Rehabilitar el botón después de la acción
+                            });
+                        }
+                    });
+                }
+            });
+        }
+        $('#searchInput').on('input', function() {
+            var inputVal = $(this).val(); 
+            clearTimeout(searchTimeout);
+
+            searchTimeout = setTimeout(function() {
+                searchQuery = inputVal;
+                loadPage(1, searchQuery, currentSort, currentOrder, currentRoleFilter); 
+            }, 300); 
+        });
+
+        const btnUserRegister = document.getElementById('btn-user_register');
+        if (btnUserRegister) {
+            btnUserRegister.addEventListener('click', function(event) {
+                var form = document.getElementById('userRegisterForm');
+                var passwordPattern = /^(?=.*[a-zA-Z])(?=.*\d).{6,}$/;
+
+                var password = document.getElementById('password').value;
+                var password2 = document.getElementById('password2').value;
+
+                if (!form.checkValidity() || !passwordPattern.test(password) || password !== password2) {
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+
+                    if (!passwordPattern.test(password)) {
+                        Swal.fire('Error', 'La contraseña debe tener al menos 6 caracteres, una letra y un número.', 'error');
+                    } else if (password !== password2) {
+                        Swal.fire('Error', 'Las contraseñas no coinciden.', 'error');
+                    } else {
+                        Swal.fire('Error', 'Por favor, completa los campos correctamente.', 'error');
+                    }
+                } else {
+                    form.submit();
+                }
+            });
+        }
+
+        const btnUserUpdate = document.getElementById('btn-user_update');
+        if (btnUserUpdate) {
+            btnUserUpdate.addEventListener('click', function() {
+                const form = document.getElementById('userUpdateForm');
+
+                if (!form.checkValidity()) {
+                    form.reportValidity();  
+                    return;  
+                }
+
+                const formData = new FormData(form);
+
+                fetch('{{ url_for("user_admin.update_user_route") }}', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let modalInstance = bootstrap.Modal.getInstance(document.getElementById('updateModal'));
+                        
+                        // Cierra el modal
+                        modalInstance.hide();
+                        
+                        // Elimina el backdrop manualmente
+                        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                        document.body.classList.remove('modal-open');
+                        // Actualiza la página
+                        loadPage(current_page, searchQuery, currentSort, currentOrder, currentRoleFilter);
+                        
+                        Swal.fire('Actualizado', 'El usuario ha sido actualizado exitosamente.', 'success');
+                    } else if (data.error) {
+                        Swal.fire('Error', data.error, 'error');
+                    }else{
+                        Swal.fire('Error', 'Hubo un problema al actualizar el usuario.', 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Error', 'Hubo un problema al comunicarse con el servidor.', 'error');
+                    console.error('Error en la solicitud fetch:', error);
+                });
+            });
+        }
+
+        const updateModal = document.getElementById('updateModal');
+        if (updateModal) {
+            updateModal.addEventListener('hidden.bs.modal', function () {
+                document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                document.body.classList.remove('modal-open');
+            });
+        }
+
+        const searchAccount = localStorage.getItem('searchAccount');
+        if (searchAccount) {
+            document.getElementById('searchInput').value = searchAccount;
+            searchQuery = searchAccount;
+            loadPage(1, searchQuery, currentSort, currentOrder, currentRoleFilter);
+            localStorage.removeItem('searchAccount');
+        }
+
+    });
+</script>
+
+{% endblock %}

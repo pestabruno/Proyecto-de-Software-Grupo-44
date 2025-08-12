@@ -1,0 +1,869 @@
+{% extends "layout.html" %}
+
+{% block title %}Detalles de J&A{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='ecuestre.css') }}">
+{% endblock %}
+
+{% block content %}
+
+
+<div class="container mt-4">
+    <div class="controls-and-info">
+        <div class="controls">
+            <button class="btn btn-custom btn-back" id="volverAtras">
+                <i class="fas fa-arrow-left"></i>
+                Volver
+            </button>
+        </div>
+    </div>
+    <div class="header-container">
+        <h1 class="mb-4">Detalles de J&A: <span class="text-primary">{{ jya.name }} {{ jya.lastname }}</span></h1>
+        {%if has_permission('jya_update', session['role'])%}
+            <button class="btn btn-custom btn-edit" onclick="editJya({{ jya.id }})">
+                <i class="fas fa-edit"></i>
+            </button>
+        {% endif %}
+    </div>
+    <h2 class="mt-4">Información Personal</h2>
+    <div class="card">
+        <div class="card-body">
+            <ul class="list-unstyled">
+                <li><strong>DNI:</strong> {{ jya.dni }}</li>
+                <li><strong>Fecha de Nacimiento:</strong> {{ jya.birthday }}</li>
+                <li><strong>Lugar de Nacimiento:</strong> {{ jya.place_of_birth }}</li>
+                <li><strong>Dirección:</strong> {{ jya.address }}</li>
+                <li><strong>Teléfono:</strong> {{ jya.phone }}</li>
+                <li><strong>Beca:</strong> {{ 'Sí' if jya.scholarship else 'No' }}</li>
+                <li><strong>Porcentaje de Beca:</strong> {{ jya.scholarship_rate }}</li>
+                <li><strong>Certificado de Discapacidad:</strong> {{ 'Sí' if jya.handicapped_certificate else 'No' }}</li>
+                <li><strong>Razón de Discapacidad:</strong> {{ jya.handicapped_reason }}</li>
+                <li><strong>Aplica a CUA:</strong> {{ 'Sí' if jya.CUA_apply else 'No' }}</li>
+                <li><strong>Descripción de CUA:</strong> {{ jya.CUA_desc }}</li>
+                <li><strong>Beneficio de Pensión:</strong> {{ 'Sí' if jya.pension_benefit else 'No' }}</li>
+                <li><strong>Descripción de Pensión:</strong> {{ jya.pension_desc }}</li>
+                <li><strong>Obra Social:</strong> {{ jya.insurance }}</li>
+                <li><strong>Número de Afiliado:</strong> {{ jya.afilliate_number }}</li>
+                <li><strong>Curatela:</strong> {{ 'Sí' if jya.curatela else 'No' }}</li>
+                <li><strong>Descripción de Obra Social:</strong> {{ jya.insurance_desc }}</li>
+                <li><strong> Profesionales que lo atienden:</strong> {{ jya.professional_incharge }}</li>
+                <li><strong> Nombre Familiar:</strong> {{ jya.emergency_name }}</li>
+                <li><strong> Telefono Familiar:</strong> {{ jya.emergency_phone }}</li>
+                <li><strong> Familiar:</strong> {{ jya.emergency_relation }}</li>
+
+
+
+            </ul>
+        </div>
+    </div>
+
+
+    <h2 class="mt-4">Miembros de la Familia y/o Tutores</h2>
+    <div class="card">
+        <div class="card-body">
+            {% if miembros %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Apellido</th>
+                                <th>DNI</th>
+                                <th>Relación</th>
+                                <th>Teléfono</th>
+                                <th>Dirección</th>
+                                <th>Email</th>
+                                <th>Nivel de Escolaridad</th>
+                                <th>Trabajo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in miembros %}
+                            <tr>
+                                <td>{{ member.name }}</td>
+                                <td>{{ member.lastname }}</td>
+                                <td>{{ member.dni }}</td>
+                                <td>{{ member.familiarity }}</td>
+                                <td>{{ member.phone }}</td>
+                                <td>{{ member.address }}</td>
+                                <td>{{ member.email }}</td>
+                                <td>{{ member.scholarship_level }}</td>
+                                <td>{{ member.job_or_occupation }}</td>
+                                <td>
+                                    {%if has_permission('jya_destroy', session['role'])%}
+                                        <button class="btn btn-danger" onclick="deleteMember({{ member.id }})">Eliminar</button>
+                                    {% endif %}
+                                </td> <!-- Botón dentro del ciclo -->
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-warning" role="alert">
+                    No hay miembros de la familia registrados para este J&A.
+                </div>
+            {% endif %}
+            {%if has_permission('jya_new', session['role'])%} 
+                <button class="btn btn-primary buttonaddfamily" onclick="showFamilyMemberModal()">Agregar Miembro de la Familia</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2 class="mt-4">Institución Escolar</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {% if school %}
+                <ul class="list-unstyled">
+                    <li><strong>Nombre:</strong> {{ school.name }}</li>
+                    <li><strong>Dirección:</strong> {{ school.address }}</li>
+                    <li><strong>Teléfono:</strong> {{ school.phone }}</li>
+                    <li><strong>Año:</strong> {{ school.year }}</li>
+                    <li><strong>Observaciones:</strong> {{ school.remarks }}</li>
+                </ul>
+                {%if has_permission('jya_destroy', session['role'])%} 
+                    <button class="btn btn-danger" onclick="deleteSchoolInstitution({{ school.id }})">Eliminar</button>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning" role="alert">
+                    No hay institución escolar registrada para este J&A.
+                </div>
+                {%if has_permission('jya_new', session['role'])%} 
+                    <button class="btn btn-primary" onclick="showCreateInstModal()">Agregar Institución Escolar</button>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+        <h2 class="mt-4">Trabajo en Nuestra Institución</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {% if worklog %}
+                <ul class="list-unstyled">
+                    <li><strong>Propuesta:</strong> {{ worklog.proposal }}</li>
+                    <li><strong>Condición:</strong> {{ worklog.condition }}</li>
+                    <li><strong>Sitio:</strong> {{ worklog.site }}</li>
+                    <li><strong>Días:</strong> 
+                        {% for day, status in worklog.day.items() %}
+                            {{ day }}: 
+                            {% if status == 'Sí' %}
+                                <i class="fas fa-check-circle" style="color: green;"></i>
+                            {% else %}
+                                <i class="fas fa-times-circle" style="color: red;"></i>
+                            {% endif %}
+                            {% if not loop.last %} - {% endif %}
+                        {% endfor %}
+                    </li>
+                    <li><strong>Profesor/Terapeuta:</strong> {{ worklog.professor.name }} {{ worklog.professor.lastname }}</li>
+                    <li><strong>Conductor:</strong> {{ worklog.conductor.name }} {{ worklog.conductor.lastname }}</li>
+                    <li><strong>Auxiliar de Pista:</strong> {{ worklog.assistant.name }} {{ worklog.assistant.lastname }}</li>
+                    <li><strong>Caballo:</strong> {{ worklog.horse.name }}</li>
+                </ul>
+                {%if has_permission('jya_destroy', session['role'])%}
+                    <button class="btn btn-danger" onclick="deleteWorkLog({{ worklog.id }})">Eliminar</button>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning" role="alert">
+                    No hay Trabajo en Nuestra Institución registrado para este J&A.
+                </div>
+
+                {%if has_permission('jya_new', session['role'])%}
+                    <button class="btn btn-primary" onclick="showCreateWorkModal()">Crear Work Log</button>
+                {% endif %}
+
+            {% endif %}
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="familyMemberModal" tabindex="-1" role="dialog" aria-labelledby="familyMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="familyMemberModalLabel">Agregar Miembro de la Familia</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="family-member-form">
+                        <div class="row">
+                            <input type="hidden" id="family-id">
+                            <div class="col-md-4 mb-3">
+
+                                <label for="family-name" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" id="family-name" name="name" required pattern="[a-zA-Z\s]+" title="Solo se permiten letras y espacios">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="family-lastname" class="form-label">Apellido</label>
+                                <input type="text" class="form-control" id="family-lastname" name="lastname" required pattern="[a-zA-Z\s]+" title="Solo se permiten letras y espacios">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="family-dni" class="form-label">DNI</label>
+                                <input type="text" class="form-control" id="family-dni" name="dni" required pattern="[\d\-]+" title="Solo se permiten números y guiones">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="family-familiarity" class="form-label">Relación</label>
+                                <input type="text" class="form-control" id="family-familiarity" name="familiarity" required pattern="[a-zA-Z\s]+" title="Solo se permiten letras y espacios">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="family-phone" class="form-label">Teléfono</label>
+                                <input type="text" class="form-control" id="family-phone" name="phone" required pattern="[\d\-]+" title="Solo se permiten números y guiones">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="family-email" class="form-label">Correo Electrónico</label>
+                                <input type="email" class="form-control" id="family-email" name="email" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="family-address" class="form-label">Dirección</label>
+                                <input type="text" class="form-control" id="family-address" name="address" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="family-scholarship" class="form-label">Nivel de Escolaridad</label>
+                                <select class="form-select" id="family-scholarship" name="scholarship_level" required>
+                                    <option value="">Todos</option>
+                                    <option value="Primario">Primario</option>
+                                    <option value="Secundario">Secundario</option>
+                                    <option value="Terciario">Terciario</option>
+                                    <option value="Universitario">Universitario</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="family-job" class="form-label">Trabajo u Ocupación</label>
+                                <input type="text" class="form-control" id="family-job" name="job_or_occupation" required pattern="[a-zA-Z\s]+" title="Solo se permiten letras y espacios">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    
+                    <button type="submit" class="btn btn-primary" form="family-member-form">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Modal para editar Institución Escolar -->
+    <div class="modal fade" id="schoolInstitutionModal" tabindex="-1" role="dialog" aria-labelledby="schoolInstitutionModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="schoolInstitutionModalLabel">Editar Institución Escolar</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="school-institution-form">
+                        <input type="hidden" id="school-institution-id">
+                        
+                        <div class="form-group">
+                            <label for="school-institution-name">Nombre</label>
+                            <input type="text"  title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="school-institution-name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="school-institution-address">Dirección</label>
+                            <input type="text"  class="form-control" id="school-institution-address" name="address" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="school-institution-phone">Teléfono</label>
+                            <input type="text"  title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="school-institution-phone" name="phone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="school-institution-year">Año</label>
+                            <input type="number" class="form-control" id="school-institution-year" name="year" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="school-institution-remarks">Observaciones</label>
+                            <textarea class="form-control" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" id="school-institution-remarks" name="remarks"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                
+                    <button type="submit" class="btn btn-primary" form="school-institution-form">Guardar cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+        <!-- Modal para editar J&A -->
+    <div class="modal fade" id="jyaModal" tabindex="-1" role="dialog" aria-labelledby="jyaModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="jyaModalLabel">Editar J&A</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="jya-form">
+                        <input type="hidden" id="jya-id">
+                        
+                        <div class="form-group">
+                            <label for="jya-name">Nombre</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-name" name="name">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-lastname">Apellido</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-lastname" name="lastname">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-dni">DNI</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-dni" name="dni">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-birthday">Fecha de Nacimiento</label>
+                            <input type="date" class="form-control" id="jya-birthday" name="birthday">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-place_of_birth">Lugar de Nacimiento</label>
+                            <input type="text" class="form-control" id="jya-place_of_birth" name="place_of_birth">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-address">Dirección</label>
+                            <input type="text" class="form-control" id="jya-address" name="address">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-phone">Teléfono</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-phone" name="phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-scholarship">Beca</label>
+                            <select class="form-control" id="jya-scholarship" name="scholarship">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-scholarship_rate">Porcentaje de Beca</label>
+                            <input type="number" class="form-control" id="jya-scholarship_rate" name="scholarship_rate">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-handicapped_certificate">Certificado de Discapacidad</label>
+                            <select class="form-control" id="jya-handicapped_certificate" name="handicapped_certificate">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-handicapped_reason">Razón de Discapacidad</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+"  class="form-control" id="jya-handicapped_reason" name="handicapped_reason">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-CUA_apply">Aplica a CUA</label>
+                            <select class="form-control" id="jya-CUA_apply" name="CUA_apply">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-CUA_desc">Descripción de CUA</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-CUA_desc" name="CUA_desc">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-pension_benefit">Beneficio de Pensión</label>
+                            <select class="form-control" id="jya-pension_benefit" name="pension_benefit">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-pension_desc">Descripción de Pensión</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-pension_desc" name="pension_desc">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-insurance">Obra Social</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-insurance" name="insurance">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-afilliate_number">Número de Afiliado</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-afilliate_number" name="afilliate_number">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-curatela">Curatela</label>
+                            <select class="form-control" id="jya-curatela" name="curatela">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-insurance_desc">Descripción de Obra Social</label>
+                            <input type="text"title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+"  class="form-control" id="jya-insurance_desc" name="insurance_desc">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-professional_incharge">Profesionales que lo atienden</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-professional_incharge" name="professional_incharge">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-emergency_name">Nombre del contacto</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+"  class="form-control" id="jya-emergency_name" name="emergency_name">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-emergency_phone">Telefono</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-emergency_phone" name="emergency_phone">
+                        </div>
+                        <div class="form-group">
+                            <label for="jya-emergency_relation">Familiar </label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+"  class="form-control" id="jya-emergency_relation" name="emergency_relation">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary" form="jya-form">Guardar cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>  
+
+    <!-- Modal para crear Work Log -->
+    <div class="modal fade" id="workLogModal" tabindex="-1" role="dialog" aria-labelledby="workLogModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="workLogModalLabel">TRABAJO EN NUESTRA INSTITUCIÓN</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="work-log-form">
+                        <!-- Input para Propuesta -->
+                        <div class="form-group">
+                            <label for="work-proposal" class="form-label">Propuesta de trabajo institucional</label>
+                            <select class="form-select" id="work-proposal" name="proposal" required>
+                                <option value="">Selecciona una opción</option>
+                                <option value="Hipoterapia">Hipoterapia</option>
+                                <option value="Monta Terapéutica">Monta Terapéutica</option>
+                                <option value="Deporte Ecuestre Adaptado">Deporte Ecuestre Adaptado</option>
+                                <option value="Actividades Recreativas">Actividades Recreativas</option>
+                                <option value="Equitación">Equitación</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Input para Condición -->
+                        <div class="form-group">
+                            <label for="work-condition">Condición</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="work-condition" name="condition" required>
+                        </div>
+
+                        <!-- Input para Lugar -->
+                        <div class="form-group">
+                            <label for="work-site" class="form-label">Sede Asignada</label>
+                            <select id="work-site" class="form-control" required>
+                                <option value="CASJ">CASJ</option>
+                                <option value="HLP">HLP</option>
+                                <option value="OTRO">OTRO</option>
+                            </select>
+                        </div>
+
+                        <!-- Select para Profesores y Terapeutas -->
+                        <div class="form-group">
+                            <label for="professor-select">Profesor/Terapeuta</label>
+                            <select class="form-control" id="professor-select" name="professor_id" required>
+                                <option value="">Seleccione un Profesor o Terapeuta</option>
+                                <!-- Opciones serán rellenadas dinámicamente -->
+                            </select>
+                        </div>
+
+                        <!-- Select para Conductores -->
+                        <div class="form-group">
+                            <label for="conductor-select">Conductor</label>
+                            <select class="form-control" id="conductor-select" name="conductor_id" required>
+                                <option value="">Seleccione un Conductor</option>
+                                <!-- Opciones serán rellenadas dinámicamente -->
+                            </select>
+                        </div>
+
+                        <!-- Select para Asistentes -->
+                        <div class="form-group">
+                            <label for="assistant-select">Asistente</label>
+                            <select class="form-control" id="assistant-select" name="assistant_id" required>
+                                <option value="">Seleccione un Asistente</option>
+                                <!-- Opciones serán rellenadas dinámicamente -->
+                            </select>
+                        </div>
+
+                        <!-- Select para Caballos -->
+                        <div class="form-group">
+                            <label for="horse-select">Caballo</label>
+                            <select class="form-control" id="horse-select" name="horse_id" required>
+                                <option value="">Seleccione un Caballo</option>
+                                <!-- Opciones serán rellenadas dinámicamente -->
+                            </select>
+                        </div>
+
+                        <!-- Días de la semana (ejemplo de checkboxes) -->
+                        <div class="form-group">
+                            <label for="work-days">Días de la semana</label><br>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-monday" name="days[]" value="0">
+                                <label class="form-check-label" for="day-monday">Lunes</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-tuesday" name="days[]" value="1">
+                                <label class="form-check-label" for="day-tuesday">Martes</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-wednesday" name="days[]" value="2">
+                                <label class="form-check-label" for="day-wednesday">Miércoles</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-thursday" name="days[]" value="3">
+                                <label class="form-check-label" for="day-thursday">Jueves</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-friday" name="days[]" value="4">
+                                <label class="form-check-label" for="day-friday">Viernes</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-saturday" name="days[]" value="4">
+                                <label class="form-check-label" for="day-saturday">Sabado</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="day-sunday" name="days[]" value="4">
+                                <label class="form-check-label" for="day-sunday">Domingo</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary" form="work-log-form">Guardar Work Log</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+    const jyaId = {{ jya.id }};
+
+
+
+    function showCreateWorkModal(){
+        const url = "{{ url_for('jya.get_worklog_data') }}"; // Asegúrate de reemplazar esto con la ruta correcta
+
+        fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            console.log(data);
+            const professorsAndTherapists = data.professors_and_therapists;
+            const conductors = data.conductors;
+            const assistants = data.assistants;
+            const horses = data.horses;
+    
+            // Llenar los select o listas en el modal
+            const professorSelect = document.getElementById('professor-select');
+            const conductorSelect = document.getElementById('conductor-select');
+            const assistantSelect = document.getElementById('assistant-select');
+            const horseSelect = document.getElementById('horse-select'); // Añadir el select de caballos
+    
+            // Vaciar los select antes de rellenarlos (opcional, si es necesario)
+            professorSelect.innerHTML = '';
+            conductorSelect.innerHTML = '';
+            assistantSelect.innerHTML = '';
+            horseSelect.innerHTML = ''; // Vaciar también el select de caballos
+    
+            // Rellenar las opciones de profesores y terapeutas
+            professorsAndTherapists.forEach(profesor => {
+                const option = document.createElement('option');
+                option.value = profesor.id; // Suponiendo que 'id' es el identificador
+                option.textContent = `${profesor.name} ${profesor.lastname}`;
+                professorSelect.appendChild(option);
+            });
+    
+            // Rellenar las opciones de conductores
+            conductors.forEach(conductor => {
+                const option = document.createElement('option');
+                option.value = conductor.id; // Suponiendo que 'id' es el identificador
+                option.textContent = `${conductor.name} ${conductor.lastname}`;
+                conductorSelect.appendChild(option);
+            });
+    
+            // Rellenar las opciones de asistentes
+            assistants.forEach(assistant => {
+                const option = document.createElement('option');
+                option.value = assistant.id; // Suponiendo que 'id' es el identificador
+                option.textContent = `${assistant.name} ${assistant.lastname}`;
+                assistantSelect.appendChild(option);
+            });
+    
+            // Rellenar las opciones de caballos
+            horses.forEach(horse => {
+                const option = document.createElement('option');
+                option.value = horse.id; // Suponiendo que 'id' es el identificador
+                option.textContent = horse.name; // Solo mostramos el nombre del caballo
+                horseSelect.appendChild(option);
+            });
+    
+            // Mostrar el modal
+            new bootstrap.Modal(document.getElementById('workLogModal')).show();
+        })
+        .catch(error => {
+            console.error('Error al obtener los datos:', error);
+        });
+    }
+
+    document.getElementById('work-log-form').addEventListener('submit',function(e){    
+        e.preventDefault();
+        const url = "{{ url_for('jya.create_worklog', id='0') }}".replace('0', jyaId);
+        
+        const days = [];
+        document.querySelectorAll('input[name="days[]"]:checked').forEach((checkbox) => {
+            days.push(checkbox.value);
+    });
+        const data = {
+            proposal: document.getElementById('work-proposal').value,
+            condition: document.getElementById('work-condition').value,
+            site: document.getElementById('work-site').value,
+            days: days,
+            professor_id: document.getElementById('professor-select').value,
+            conductor_id: document.getElementById('conductor-select').value,
+            assistant_id: document.getElementById('assistant-select').value,
+            horse_id: document.getElementById('horse-select').value
+        };
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        })
+
+        .then(response => {
+            if (!response.ok){
+                throw new Error('Error al guardar el worklog');
+            }
+            return response.json(); // Asegúrate de llamar a .json()
+        })
+        .then(() => {
+            location.reload();
+        })  
+        .catch(error => {
+            alert('Hubo un error al guardar el worklog: ' + error.message);
+        });
+    });
+
+
+
+    document
+
+    function deleteWorkLog(id){
+        const url = "{{ url_for('jya.delete_worklog_route', id=0) }}".replace('0', id);
+
+        if (confirm('¿Estás seguro de eliminar este registro?')) {
+            fetch(url, { method: 'DELETE' })
+            .then(() => window.location.reload());
+        }
+    }
+
+
+    function showCreateInstModal() {
+        document.getElementById('school-institution-id').value = '';
+        document.getElementById('school-institution-form').reset();
+        new bootstrap.Modal(document.getElementById('schoolInstitutionModal')).show();
+    }
+
+
+        document.getElementById('school-institution-form').addEventListener('submit',function(e){
+            e.preventDefault();
+            const url = "{{ url_for('jya.create_school_institution', jya_id=0)}}".replace('0',jyaId);
+            const data = {
+                name: document.getElementById('school-institution-name').value,
+                address: document.getElementById('school-institution-address').value,
+                phone: document.getElementById('school-institution-phone').value,
+                year: document.getElementById('school-institution-year').value,
+                remarks: document.getElementById('school-institution-remarks').value
+            };
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data),
+            })
+    
+            .then(response => {
+                if (!response.ok){
+                    throw new Error('Error al guardar el registro de J&A');
+                }
+                return response.json();
+            })
+            .then(() => {
+                location.reload();
+            })  
+            .catch(error => {
+                alert('Hubo un error al guardar el registro de J&A: ' + error.message);
+            });
+        });
+
+    function deleteSchoolInstitution(id){
+        const url ="{{ url_for('jya.delete_institution_route', id=0) }}".replace('0', id);
+        if (confirm('¿Estás seguro de eliminar este registro?')) {
+            fetch(url, { method: 'DELETE' })
+                .then(() => window.location.reload());
+        }
+    }
+
+    function deleteMember(id){
+        const url = "{{ url_for('jya.delete_family_member', family_member_id='1',jya_id=0) }}"
+        .replace('1', id).replace('0',jyaId);
+        if (confirm('¿Estás seguro de eliminar este registro?')) {
+            fetch(url, { method: 'DELETE' })
+                .then(()=> window.location.reload())
+        }
+    }                                                                                                      //METODO EDITAR MEMBER
+
+    function editMember(id){
+        const url = "{{ url_for('jya.get_fm_route', family_member_id=0)}}".replace('0', id);
+        console.log(id)
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('family-id').value = data.id;
+                document.getElementById('family-name').value = data.name;
+                document.getElementById('family-lastname').value = data.lastname ;
+                document.getElementById('family-dni').value = data.dni;
+                document.getElementById('family-familiarity').value = data.familiarity;
+                document.getElementById('family-phone').value = data.phone ;
+                document.getElementById('family-address').value = data.address ;
+                document.getElementById('family-email').value = data.email ;
+                document.getElementById('family-scholarship').value = data.scholarship_level ;
+                document.getElementById('family-job').value = data.job_or_occupation ;
+
+                new bootstrap.Modal(document.getElementById('familyMemberModal')).show();
+            })
+    }
+
+
+                                                                                                     //METODO EDITAR JYA
+    document.getElementById('jya-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const id = document.getElementById('jya-id').value;
+        const url = "{{ url_for('jya.update_jya_route', id=0) }}".replace('0', id);
+
+        const data = {
+            name: document.getElementById('jya-name').value,
+            lastname: document.getElementById('jya-lastname').value,
+            dni: document.getElementById('jya-dni').value,
+            birthday: document.getElementById('jya-birthday').value,
+            place_of_birth: document.getElementById('jya-place_of_birth').value,
+            address: document.getElementById('jya-address').value,
+            phone: document.getElementById('jya-phone').value,
+            scholarship: document.getElementById('jya-scholarship').value === 'true',
+            scholarship_rate: document.getElementById('jya-scholarship_rate').value,
+            handicapped_certificate: document.getElementById('jya-handicapped_certificate').value === 'true',
+            handicapped_reason: document.getElementById('jya-handicapped_reason').value,
+            CUA_apply: document.getElementById('jya-CUA_apply').value === 'true',
+            CUA_desc: document.getElementById('jya-CUA_desc').value,
+            pension_benefit: document.getElementById('jya-pension_benefit').value === 'true',
+            pension_desc: document.getElementById('jya-pension_desc').value,
+            insurance: document.getElementById('jya-insurance').value,
+            afilliate_number: document.getElementById('jya-afilliate_number').value,
+            curatela: document.getElementById('jya-curatela').value === 'true',
+            insurance_desc: document.getElementById('jya-insurance_desc').value,
+            professional_incharge: document.getElementById('jya-professional_incharge').value,
+            emergency_relation : document.getElementById('jya-emergency_relation').value,
+            emergency_phone: document.getElementById('jya-emergency_phone').value,
+            emergency_name: document.getElementById('jya-emergency_name').value
+        };
+
+        fetch(url, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        })
+
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Redirigir o mostrar un mensaje de éxito
+                window.location.href = "{{ url_for('jya.jya') }}"; // Por ejemplo
+            } else {
+                // Manejar errores
+                console.error(data.error);
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    });
+
+    function formatDate(date) {
+        const d = new Date(date);
+        return d.toISOString().substring(0, 10);
+    }
+
+
+
+
+
+    function showFamilyMemberModal() {
+        new bootstrap.Modal(document.getElementById('familyMemberModal')).show();
+    }
+
+    document.getElementById('family-member-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const url = "{{ url_for('jya.create_family_member', jya_id=0) }}".replace('0', jyaId);
+
+        const data = {
+            name: document.getElementById('family-name').value,
+            lastname: document.getElementById('family-lastname').value,
+            dni: document.getElementById('family-dni').value,
+            familiarity: document.getElementById('family-familiarity').value,
+            phone: document.getElementById('family-phone').value,
+            email: document.getElementById('family-email').value,
+            address: document.getElementById('family-address').value,
+            scholarship_level: document.getElementById('family-scholarship').value,
+            job_or_ocupation: document.getElementById('family-job').value
+        };
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+            } else {
+                console.error(data.error);
+                alert('Error al guardar el miembro de la familia');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al guardar el miembro de la familia');
+        });
+    });
+
+</script>
+
+<script>
+    $(document).ready(function() {
+        $('#volverAtras').on('click', function(e) {
+            window.location.href = "/jya"
+        });
+    });
+</script>
+
+{% endblock %}

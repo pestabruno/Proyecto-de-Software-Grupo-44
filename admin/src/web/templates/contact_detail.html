@@ -1,0 +1,184 @@
+{% extends "layout.html" %}
+
+{% block title %}Detalles de Contacto{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='detalle-empleado.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="controls-and-info">
+    <div class="controls">
+        <button class="btn btn-custom btn-back" id="volverAtras">
+            <i class="fas fa-arrow-left"></i>
+            Volver
+        </button>
+    </div>
+</div>
+
+<div class="container-md">
+    <div class="title-edit">
+        <h3>Detalles contacto</h3>
+        {%if has_permission('contacts_update', session['role'])%}
+            <button class="btn btn-custom btn-edit" data-bs-toggle="modal" data-bs-target="#editarInformacionModal">
+                <i class="fas fa-edit"></i>
+            </button>
+        {% endif %}
+    </div>
+    <div>
+        <div class="details-item">
+            <p class="key">Enviado por:</p>
+            <p class="value">{{ contact.name }}</p>
+        </div>
+
+        <div class="details-item">
+            <p class="key">Correo:</p>
+            <p class="value">{{ contact.mail }}</p>
+        </div>
+
+        <div class="details-item-long">
+            <p class="key">Cuerpo del Mensaje:</p>
+            <p class="value">{{ contact.body }}</p>
+        </div>
+
+        <div class="details-item">
+            <p class="key">Estado:</p>
+            <p class="value">{{ "Visto" if contact.status else "No visto" }}</p>
+        </div>
+
+        <div class="details-item-long">
+            <p class="key">Comentarios del Administrador:</p>
+            <p class="value">{{ contact.comment }}</p>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="editarInformacionModal" tabindex="-1" aria-labelledby="editarInformacionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editarInformacionModalLabel">Editar Contacto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" id="editContactForm" class="contact-form">
+                    <div class="mb-3">
+                        <label for="editStatus" class="form-label">Estado:</label>
+                        <select class="form-control" id="editStatus" name="status" required>
+                            <option value="true">Visto</option>
+                            <option value="false">No visto</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editComment" class="form-label">Comentario del Administrador:</label>
+                        <textarea  type="text" class="form-control" id="editComment" name="comment" placeholder="(Opcional)" rows="4">{{contact.comment or ''}}</textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="btn-edit-contact-save">
+                    Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    $(document).ready(function() {
+    $('#volverAtras').on('click', function(e) {
+        e.preventDefault();
+        let previousPage = getPreviousPage();
+        let previousState = null;
+
+        if (previousPage) {
+            if (previousPage.state.length > 0) {
+                previousState = JSON.parse(previousPage.state);
+            }
+            let previousUrl = previousPage.url;
+            if (previousUrl) {
+                let url = new URL(previousUrl);
+
+                if (previousState) {
+                    url.searchParams.set('page', previousState.current_page);
+                    if (previousState.searchQuery) {
+                        url.searchParams.set('query', previousState.searchQuery);
+                    }
+                    url.searchParams.set('sort', previousState.sort);
+                    url.searchParams.set('order', previousState.order);
+                    if (previousState.jobFilter) {
+                        url.searchParams.set('statusFilter', previousState.statusFilter);
+                    } else {
+                        url.searchParams.delete('statusFilter');
+                    }
+                }
+
+                // Redirige a la URL creada
+                window.location.href = url.toString();
+            } else {
+                // Utiliza history.back() si no hay una URL previa
+                history.back();
+            }
+        } else {
+            // Como respaldo, también usa history.back() si no hay previousPage
+            history.back();
+        }
+    });
+});
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+    const editButton = document.querySelector('.btn-edit');
+    const editModal = document.getElementById('editarInformacionModal');
+    const editForm = document.getElementById('editContactForm');
+    const saveEditButton = document.getElementById('btn-edit-contact-save');
+
+    // Manejar clic en botón de editar
+    editButton.addEventListener('click', function () {
+        const contact = {
+            status: '{{ contact.status | tojson }}',
+        };
+
+        // Cargar valores en el formulario del modal
+        document.getElementById('editStatus').value = contact.status.toString();
+    });
+
+    // Manejar el envío del formulario
+    saveEditButton.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (editForm.checkValidity()) {
+            const formData = new FormData(editForm);
+
+            fetch(`{{url_for('contacts.editar_contacto')}}`, { // Ruta del backend para actualizar
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: {{contact.id}},
+                    status: formData.get('status') === 'true',
+                    comment: formData.get('comment'),
+                }),
+            })
+            .then(response => {
+                if (response.ok) {
+                    const bootstrapModal = bootstrap.Modal.getInstance(editModal);
+                    bootstrapModal.hide();
+                    location.reload(); // Refresca la página para reflejar los cambios
+                } else {
+                    throw new Error('Error al actualizar el contacto');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        } else {
+            editForm.reportValidity();
+        }
+    });
+});
+
+
+</script>
+
+{% endblock %}

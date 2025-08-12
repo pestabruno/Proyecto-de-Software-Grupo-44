@@ -1,0 +1,59 @@
+:root {
+  --color-light-sky-blue: #A4DBEB;
+  --color-sky-blue: #6EC1E4;
+  --color-dark-sky-blue: #257A9E;
+  --color-light-sunset-orange: #F7B883;
+  --color-sunset-orange: #F4A261;
+  --color-dark-sunset-orange: #C76429;
+  --color-light-stone-gray: #9A9A9A;
+  --color-stone-gray: #70706F;
+  --color-dark-stone-gray: #3E3E3D;
+  --color-light-grass-green: #81C784;
+  --color-grass-green: #4CAF50;
+  --color-dark-grass-green: #1B5E20;
+  --color-light-earth-brown: #A56C44;
+  --color-earth-brown: #8B4513;
+  --color-dark-earth-brown: #4A250A;
+
+  --btn-delete: red;
+  --btn-edit: var(--color-sunset-orange);
+  --btn-add: var(--color-sky-blue);
+  --btn-upload: var(--color-grass-green);
+
+  --color-bg: #FFFFFF; 
+  --color-text: #000000; 
+
+  --navbarHeight: 80px;
+}
+
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html{
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  width:100%;
+}
+
+body {
+  overflow-y: auto;
+  font-family: 'Roboto', sans-serif;
+  font-weight: bold;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  background-image: url('@/assets/img/JYA.jpg');
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center; 
+  backdrop-filter: blur(2px);
+  height: auto;
+  width:100%;
+  margin:0;
+}
+
+
+

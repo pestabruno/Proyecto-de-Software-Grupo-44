@@ -1,0 +1,779 @@
+{% extends "layout.html" %}
+    
+{% block title %}Detalles Empleado - CEDICA{% endblock %}
+
+{% block head %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='detalle-empleado.css') }}">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+{% endblock %}
+
+{% block body_class %}detalle-empleado-body{% endblock %}
+{% block content_class %}detalle-empleado-container{% endblock %}
+
+{% block content %}
+    <div class="controls-and-info">
+        <div class="controls">
+            <button class="btn btn-custom btn-back" id="volverAtras">
+                <i class="fas fa-arrow-left"></i>
+                Volver
+            </button>
+        </div>
+    </div>
+    <div class="container-md">
+        <div class="title-edit">
+            <h3>Información General - {{employee['nombre']}} {{employee['apellido']}}</h3>
+            {%if has_permission('team_update', session['role'])%}
+            <button class="btn btn-custom btn-edit" data-bs-toggle="modal" data-bs-target="#editarInformacionModal">
+                <i class="fas fa-edit"></i>
+            </button>
+            {% endif %}
+        </div>
+        
+        <div class="info-row1">
+
+            <div class="card general-info">
+                <div class="card-body">
+                    <h5 class="card-title">Información General</h5>
+                    <p class="card-text"> Nombre y Apellido: {{employee['nombre'] }} {{employee['apellido']}}</p>
+                    {% for key, value in employee.items() %}
+                        {% if key in ['dni', 'dirección', 'localidad', 'condición' ,'fecha de inicio', 'fecha de cese', 'obra social', 'número de afiliado'] %}
+                            {% if not value %}
+                                <p class="card-text">{{ key|pascalcase }}: - </p>                       
+                            {% elif key == 'condición' %}
+                                <p class="card-text">{{ key|pascalcase }}: {{ value|pascalcase }}</p>
+                            {% else %} 
+                                <p class="card-text">{{ key|pascalcase }}: {{ value }}</p>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card contact">
+                <div class="card-body">
+                    <h5 class="card-title">Información de Contacto</h5>
+                    
+                    {% for key, value in employee.items() %}
+                    {% if key in ['email', 'teléfono'] %}
+                    <p class="card-text">{{ key|pascalcase }}: {{ value }}</p>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="info-row2">
+            <div class="profession-container">
+                <div class="card profession">
+                    <div class="card-body">
+                        <div class="profession-title-button">
+                            <h5 class="card-title">Profesiones</h5>
+                            {%if has_permission('team_update', session['role'])%}
+                            <button class="btn btn-custom btn-edit" data-bs-toggle="modal" data-bs-target="#gestionProfesionesModal">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% if employee['profesiones'] %}
+                            {% for profession in employee['profesiones'] %}
+                                <p class="card-text">{{profession.name}}<p>
+                            {% endfor %}
+                        {% else %}
+                            <p class="card-text">No se encontraron profesiones para el empleado.</p>
+                        {% endif %}
+                        
+                    </div>
+                </div>
+
+                <div class="card institutional-jobs">
+                    <div class="card-body">
+                        <div class="inst-title-button">
+                            <h5 class="card-title">Trabajos dentro de CEDICA</h5>
+                            {%if has_permission('team_update', session['role'])%}
+                            <button class="btn btn-custom btn-edit" data-bs-toggle="modal" data-bs-target="#gestionTrabajosModal">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% if employee['trabajos dentro de la institución'] %}
+                            {% for job in employee['trabajos dentro de la institución'] %}
+                                <p class="card-text">{{job.position}}<p>
+                            {% endfor %}
+
+                        {% else %}
+                            <p class="card-text">No se encontraron trabajos dentro de la institución para el empleado.</p>
+                        {% endif %}
+                    </div>
+                </div>   
+            </div>
+        </div>
+
+        <div class="info-row3">     
+            <div class="card emergency-contact">
+                <div class="card-body">
+                    <div class="emerg-title-button">
+                        <h5 class="card-title">Contactos de Emergencia</h5>
+                        {%if has_permission('team_update', session['role'])%}
+                        <button class="btn btn-custom btn-edit" data-bs-toggle="modal" data-bs-target="#gestionContactosEmergenciaModal">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div class="emerg-body">
+                        {% if employee['contactos de emergencia'] %}
+                            {% for contact in employee['contactos de emergencia'] %}
+                                <p class="card-text">{{contact.name}} {{contact.phone}} {%if contact.relationship %} {{ contact.relationship }} {% endif %}<p>
+                            {% endfor %}
+                        {% else %}
+                            <p class="card-text">No se encontraron contactos de emergencia para el empleado.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-row3">
+            <div class="card documents">
+                <div class="card-body">
+                    <div class="documents-title-button">
+                        <h5 class="card-title">Documentos</h5>
+                        <button class="btn btn-custom btn-edit" onclick="verDocumentos({{employee['id']}})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                    <div class="documents-body">
+                        {% if employee['documentos'] %}
+                        <ul class="list-group mb-3">
+                            {% for document in employee['documentos'] %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {% if document['enlace_externo'] == true %}
+                                    <a href="{{ document.url }}" target="_blank">{{ document['título'] }}</a>
+                                    {% else %}
+                                    <a href="{{ url_for('team.descargar_documento', document_id=document.id) }}" target="_blank">{{ document['título'] }}</a>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+
+                            <p class="card-text">No se encontraron documentos para el empleado.</p>
+                            
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-registro">
+            <a>Creado el: {{employee['creado el']}}</a>
+            <a>Ultima modificación: {{employee['actualizado el']}}</a>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="gestionTrabajosModal" tabindex="-1" aria-labelledby="modalTrabajosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header align-items-center">
+                <h5 class="modal-title">Gestionar Trabajos en la institución de {{employee['nombre']}} {{employee['apellido']}}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h3 class="h5 mb-3">Trabajos Actuales</h3>
+                        <div class="scroll-area left" id="trabajosActuales">
+                            {% for job in employee['trabajos dentro de la institución'] %}
+                            <div class="profesion-item d-flex justify-content-between align-items-center border-bottom py-2" data-id="{{ job.id }}">
+                                <span class="text-primary">{{ job.position }}</span>
+                                <i class="bi bi-x-circle text-danger" role="button" aria-label="Quitar {{ job.position }}"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h5 mb-3">Agregar Trabajos</h3>
+                        <div class="scroll-area" id="trabajosDisponibles">
+                            {% for job in institutional_jobs %}
+                            <div class="profesion-item d-flex justify-content-between align-items-center" data-id="{{ job.id }}">
+                                <span>{{ job.position }}</span>
+                                <i class="bi bi-plus-circle text-primary" role="button" aria-label="Agregar {{ job.position }}"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="gestionProfesionesModal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header align-items-center">
+                <h5 class="modal-title" id="modalLabel">
+                    Gestionar Profesiones de {{employee['nombre']}} {{employee['apellido']}}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h3 class="h5 mb-3">Profesiones Actuales</h3>
+                        <div class="scroll-area left" id="profesionesActuales">
+                            {% for profession in employee['profesiones'] %}
+                            <div class="profesion-item d-flex justify-content-between align-items-center border-bottom py-2" data-id="{{ profession.id }}">
+                                <span class="text-primary">{{ profession.name }}</span>
+                                <i class="bi bi-x-circle text-danger" role="button" aria-label="Quitar {{ profession.name }}"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h5 mb-3">Agregar Profesiones</h3>
+                        <div class="scroll-area" id="profesionesDisponibles">
+                            {% for profession in professions %}
+                            <div class="profesion-item d-flex justify-content-between align-items-center" data-id="{{ profession.id }}">
+                                <span>{{ profession.nombre }}</span>
+                                <i class="bi bi-plus-circle text-primary" role="button" aria-label="Agregar {{ profession.nombre }}"></i>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="editarInformacionModal" tabindex="-1" aria-labelledby="editarInformacionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editarInformacionModalLabel">Editar Información del Empleado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editarInformacionForm" method="POST" action="{{ url_for('team.detalle_empleado') }}">
+                    <input type="hidden" name="action" value="update_general_info">
+                    <input type="hidden" name="id" value="{{employee['id']}}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="name" name="name" value="{{employee['nombre']}}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="lastname" class="form-label">Apellido</label>
+                            <input type="text" class="form-control" id="lastname" name="lastname" value="{{employee['apellido']}}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="dni" class="form-label">DNI</label>
+                            <input type="number" class="form-control" id="dni" name="dni" value="{{employee['dni']}}" min="0" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="direction" class="form-label">Dirección</label>
+                            <input type="text" class="form-control" id="direction" name="direction" value="{{employee['dirección']}}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="locality" class="form-label">Localidad</label>
+                            <input type="text" class="form-control" id="locality" name="locality" value="{{employee['localidad']}}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="condition">Condición:</label>
+                            <select class="form-control employee-input" id="condition" name="condition" required>
+                                <option value="voluntariado" {% if employee['condición'] == 'voluntariado' %}selected{% endif %}>Voluntariado</option>
+                                <option value="personal rentado" {% if employee['condición'] == 'personal rentado' %}selected{% endif %}>Personal Rentado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="start_date" class="form-label">Fecha de Inicio</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" value="{{employee['fecha de inicio'].strftime('%Y-%m-%d')}}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="end_date" class="form-label">Fecha de Cese</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" {% if employee['fecha de cese'] %} value="{{employee['fecha de cese'].strftime('%Y-%m-%d')}}" {% endif %}>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="insurance" class="form-label">Obra Social</label>
+                            <input type="text" class="form-control" id="insurance" name="insurance" value="{{employee['obra social']}}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="affiliate_number" class="form-label">Número de Afiliado</label>
+                            <input type="text" class="form-control" id="affiliate_number" name="affiliate_number" value="{{employee['número de afiliado']}}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{employee['email']}}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Teléfono</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" value="{{employee['teléfono']}}" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="guardarInformacion">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="gestionContactosEmergenciaModal" tabindex="-1" aria-labelledby="gestionContactosEmergenciaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="gestionContactosEmergenciaModalLabel">Gestionar Contactos de Emergencia</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Relación</th>
+                                <th>Teléfono</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contactosEmergenciaList">
+                            {% for contacto in employee['contactos de emergencia'] %}
+                            <tr class="contacto-emergencia-item" data-id="{{ contacto.id }}">
+                                <td>{{ contacto.name }}</td>
+                                {% if contacto.relationship %}
+                                <td>{{ contacto.relationship }}</td>
+                                {% else %}
+                                <td>-</td>
+                                {% endif %}
+                                <td>{{ contacto.phone }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary editar-contacto" aria-label="Editar {{ contacto.name }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger eliminar-contacto" aria-label="Eliminar {{ contacto.name }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer modal-emergency-contact">
+                <input type="text" class="form-control" id="nombreContacto" placeholder="Nombre">
+                <input type="text" class="form-control" id="relacionContacto" placeholder="Relación">
+                <input type="text" class="form-control" id="telefonoContacto" placeholder="Teléfono">
+                <button type="button" class="btn btn-success" id="agregarContactoEmergencia">
+                    <i class="bi bi-plus-circle"></i> Agregar Nuevo Contacto
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+    $('#volverAtras').on('click', function(e) {
+        e.preventDefault();
+        let previousPage = getPreviousPage();
+        let previousState = null;
+
+        if (previousPage) {
+            if (previousPage.state.length > 0) {
+                previousState = JSON.parse(previousPage.state);
+            }
+            let previousUrl = previousPage.url;
+            if (previousUrl) {
+                let url = new URL(previousUrl);
+
+                if (previousState) {
+                    url.searchParams.set('page', previousState.current_page);
+                    if (previousState.searchQuery) {
+                        url.searchParams.set('query', previousState.searchQuery);
+                    }
+                    url.searchParams.set('sort', previousState.sort);
+                    url.searchParams.set('order', previousState.order);
+                    if (previousState.jobFilter) {
+                        url.searchParams.set('jobFilter', previousState.jobFilter);
+                    } else {
+                        url.searchParams.delete('jobFilter');
+                    }
+                    if (previousState.paymentTypeFilter) {
+                        url.searchParams.set('payment_type', previousState.paymentTypeFilter);
+                    } else {
+                        url.searchParams.delete('payment_type');
+                    }
+                }
+
+                // Redirige a la URL creada
+                window.location.href = url.toString();
+            } else {
+                // Utiliza history.back() si no hay una URL previa
+                history.back();
+            }
+        } else {
+            // Como respaldo, también usa history.back() si no hay previousPage
+            history.back();
+        }
+    });
+});
+
+</script>
+
+<script>
+    document.getElementById("guardarInformacion").addEventListener("click", function() {
+        document.getElementById("editarInformacionForm").submit();
+    });
+    
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Manejar clic en profesiones disponibles
+        document.querySelectorAll('#profesionesDisponibles .profesion-item .bi-plus-circle').forEach(item => {
+            item.addEventListener('click', function () {
+                const professionId = this.closest('.profesion-item').getAttribute('data-id');
+                const professionName = this.closest('.profesion-item').querySelector('span').innerText;
+                
+                // Enviar solicitud AJAX para agregar profesión
+                fetch(`/equipo/agregar-profesion`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ employee_id: {{ employee['id'] }}, profession_id: professionId }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const professionItem = `<div class="profesion-item d-flex justify-content-between align-items-center border-bottom py-2" data-id="${professionId}">
+                            <span class="text-primary">${professionName}</span>
+                            <i class="bi bi-x-circle text-danger" role="button" aria-label="Quitar ${professionName}"></i>
+                        </div>`;
+                        document.querySelector('#profesionesActuales').insertAdjacentHTML('beforeend', professionItem);
+                        attachListenersTrabajosYProfesionesDelete();
+                    }
+                });
+            });
+        });
+
+
+        var gestionProfesionesModal = document.getElementById('gestionProfesionesModal');
+        $('#gestionProfesionesModal').on('shown.bs.modal', function () {
+            currentScroll = $(window).scrollTop();
+        });
+        gestionProfesionesModal.addEventListener('hidden.bs.modal', function () {
+            location.reload(); // Recarga la página
+            $(window).scrollTop(currentScroll);
+        });
+
+        // Manejar clic en trabajos disponibles
+        document.querySelectorAll('#trabajosDisponibles .profesion-item .bi-plus-circle').forEach(item => {
+            item.addEventListener('click', function () {
+                const jobId = this.closest('.profesion-item').getAttribute('data-id');
+                const jobName = this.closest('.profesion-item').querySelector('span').innerText;
+                
+                // Enviar solicitud AJAX para agregar trabajo
+                fetch(`/equipo/agregar-job`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ employee_id: {{ employee['id'] }}, job_id: jobId }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const jobItem = `<div class="profesion-item d-flex justify-content-between align-items-center border-bottom py-2" data-id="${jobId}">
+                            <span class="text-primary">${jobName}</span>
+                            <i class="bi bi-x-circle text-danger" role="button" aria-label="Quitar ${jobName}"></i>
+                        </div>`;
+                        document.querySelector('#trabajosActuales').insertAdjacentHTML('beforeend', jobItem);
+                        attachListenersTrabajosYProfesionesDelete();
+                        
+                    }
+                });
+            });
+        });
+
+        function attachListenersTrabajosYProfesionesDelete() {
+            document.querySelectorAll('#trabajosActuales .profesion-item .bi-x-circle').forEach(item => {
+                item.addEventListener('click', function () {
+                    const jobId = this.closest('.profesion-item').getAttribute('data-id');
+                    const jobName = this.closest('.profesion-item').querySelector('span').innerText;
+
+                    // Enviar solicitud AJAX para quitar trabajo
+                    fetch(`/equipo/quitar-job`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ employee_id: {{ employee['id'] }}, job_id: jobId }),
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            this.closest('.profesion-item').remove();
+                        }
+                    });
+                });
+            });
+
+            document.querySelectorAll('#profesionesActuales .profesion-item .bi-x-circle').forEach(item => {
+                item.addEventListener('click', function () {
+                    const professionId = this.closest('.profesion-item').getAttribute('data-id');
+                    const professionName = this.closest('.profesion-item').querySelector('span').innerText;
+
+                    // Enviar solicitud AJAX para quitar profesión
+                    fetch(`/equipo/quitar-profesion`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ employee_id: {{ employee['id'] }}, profession_id: professionId }),
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            this.closest('.profesion-item').remove();
+                        }
+                    });
+                });
+            });
+
+        }
+
+        attachListenersTrabajosYProfesionesDelete();
+
+        var gestionTrabajosModal = document.getElementById('gestionTrabajosModal');
+        $('#gestionTrabajosModal').on('shown.bs.modal', function () {
+            currentScroll = $(window).scrollTop();
+        });
+        gestionTrabajosModal.addEventListener('hidden.bs.modal', function () {
+            location.reload(); // Recarga la página
+            $(window).scrollTop(currentScroll);
+        });
+
+        attachListenersDeleteButtons();
+        // Manejar eliminación de contactos de emergencia
+        function attachListenersDeleteButtons(){
+                document.querySelectorAll('#contactosEmergenciaList .eliminar-contacto').forEach(item => {
+                item.addEventListener('click', function () {
+                    const contactoItem = this.closest('.contacto-emergencia-item');
+                    const Id = contactoItem.getAttribute('data-id');
+                    const employeeId = {{ employee['id'] }};
+
+                    Swal.fire({
+                        title: '¿Estás seguro?',
+                        text: '¿Deseas eliminar a este contacto de emergencia? Esta acción no se puede deshacer.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Sí, eliminar',
+                        cancelButtonText: 'Cancelar'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            fetch(`/equipo/quitar-contacto-emergencia`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    employee_id: employeeId,
+                                    contactos_emergencia_id: Id
+                                }),
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    Swal.fire(
+                                        'Eliminado',
+                                        'El contacto de emergencia ha sido eliminado.',
+                                        'success'
+                                    );
+                                    contactoItem.remove();
+                                } else {
+                                    Swal.fire('Error', 'No se pudo eliminar el contacto.', 'error');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                Swal.fire('Error', 'Hubo un problema al procesar la solicitud.', 'error');
+                            });
+                        }
+                    });
+                });
+            });
+        }
+
+        var gestionContactosEmergencia = document.getElementById('gestionContactosEmergenciaModal');
+        $('#gestionContactosEmergenciaModal').on('shown.bs.modal', function () {
+            currentScroll = $(window).scrollTop();
+        });
+        gestionContactosEmergencia.addEventListener('hidden.bs.modal', function () {
+            location.reload();
+            $(window).scrollTop(currentScroll);
+        });
+
+        // Manejar edición de contactos de emergencia
+        function attachListeners(){
+            
+            document.querySelectorAll('#contactosEmergenciaList .editar-contacto').forEach(item => {
+            item.addEventListener('click', function () {
+                const contactoItem = this.closest('.contacto-emergencia-item');
+                const nombre = contactoItem.querySelector('td:nth-child(1)').innerText;
+                const relacion = contactoItem.querySelector('td:nth-child(2)').innerText;
+                const telefono = contactoItem.querySelector('td:nth-child(3)').innerText;
+                
+                document.getElementById('nombreContacto').value = nombre;
+                document.getElementById('relacionContacto').value = relacion !== '-' ? relacion : '';
+                document.getElementById('telefonoContacto').value = telefono;
+                
+                const agregarButton = document.getElementById('agregarContactoEmergencia');
+                agregarButton.innerHTML = '<i class="bi bi-check-circle"></i> Terminar de Editar';
+                agregarButton.classList.remove('btn-success');
+                agregarButton.classList.add('btn-warning');
+                
+                isEditing = true;
+                editingItem = contactoItem;
+                });
+            });
+                
+        }
+
+
+        let isEditing = false;
+        let editingItem = null;
+
+
+        attachListeners();
+
+
+        // Manejar el clic en el botón "Terminar de Editar" o "Agregar Nuevo Contacto"
+        document.getElementById('agregarContactoEmergencia').addEventListener('click', function () {
+            const employeeId = {{ employee['id'] }};
+            const nombre = document.getElementById('nombreContacto').value;
+            const relacion = document.getElementById('relacionContacto').value || '-';
+            const telefono = document.getElementById('telefonoContacto').value;
+
+            if (!nombre || !telefono) {
+                Swal.fire('Error', 'Por favor, completa todos los campos obligatorios.', 'error');
+                return;
+            }
+
+            if (isEditing) {
+                const contactoId = editingItem.getAttribute('data-id');
+
+                fetch(`/equipo/editar-contacto-emergencia`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        employee_id: employeeId,
+                        contactos_emergencia_id: contactoId,
+                        name: nombre,
+                        relationship: relacion,
+                        phone: telefono
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire('Editado', 'El contacto de emergencia ha sido editado exitosamente.', 'success');
+                        editingItem.querySelector('td:nth-child(1)').innerText = nombre;
+                        editingItem.querySelector('td:nth-child(2)').innerText = relacion;
+                        editingItem.querySelector('td:nth-child(3)').innerText = telefono;
+
+                        document.getElementById('nombreContacto').value = '';
+                        document.getElementById('relacionContacto').value = '';
+                        document.getElementById('telefonoContacto').value = '';
+
+                        const agregarButton = document.getElementById('agregarContactoEmergencia');
+                        agregarButton.innerHTML = '<i class="bi bi-plus-circle"></i> Agregar Contacto de Emergencia';
+                        agregarButton.classList.remove('btn-warning');
+                        agregarButton.classList.add('btn-success');
+
+                        isEditing = false;
+                        editingItem = null;
+                    } else {
+                        Swal.fire('Error', 'No se pudo editar el contacto.', 'error');
+                    }
+                });
+            } else {
+                fetch(`/equipo/agregar-contacto-emergencia`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        employee_id: employeeId,
+                        name: nombre,
+                        relationship: relacion,
+                        phone: telefono
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire('Agregado', 'El contacto de emergencia ha sido agregado.', 'success');
+                        const newRow = `<tr class="contacto-emergencia-item" data-id="${data.contact.id}">
+                            <td>${data.contact.name}</td>
+                            <td>${data.contact.relationship}</td>
+                            <td>${data.contact.phone}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary editar-contacto" aria-label="Editar ${ data.contact.name }">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger eliminar-contacto" aria-label="Eliminar ${ data.contact.name }">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>`;
+                        document.querySelector('#contactosEmergenciaList').insertAdjacentHTML('beforeend', newRow);
+                        attachListeners();                        
+                        attachListenersDeleteButtons();
+                        document.getElementById('nombreContacto').value = '';
+                        document.getElementById('relacionContacto').value = '';
+                        document.getElementById('telefonoContacto').value = '';
+                    } else {
+                        Swal.fire('Error', 'No se pudo agregar el contacto.', 'error');
+                    }
+                });
+            }
+        });
+    });
+
+    var employeeFilesUrl = "{{ url_for('team.files_employee', employee_id='') }}";
+    
+    function verDocumentos(employeeId) {
+        let url = window.location.href;
+        savePageState(url, {});
+        window.location.href = employeeFilesUrl + employeeId;
+    }
+
+</script>
+
+
+{% endblock %}

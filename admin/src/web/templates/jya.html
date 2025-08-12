@@ -1,0 +1,427 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de J&A{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='ecuestre.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="header-container">
+    <h1>Gestión de J&A</h1>
+
+    <form id="search-form" method="GET" action="{{ url_for('jya.search_jya_routes') }}" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label for="search-name" class="form-label">Buscar por Nombre</label>
+            <input type="text" class="form-control" id="search-name" name="name" placeholder="Nombre">
+        </div>
+        <div class="col-md-4">
+            <label for="search-lastname" class="form-label">Buscar por Apellido</label>
+            <input type="text" class="form-control" id="search-lastname" name="lastname" placeholder="Apellido">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Buscar</button>
+        </div>
+    </form>
+</div>
+
+
+    <div id="table-equipo">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover table-custom">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <a href="{{ url_for('jya.search_jya_routes', order_by='name', order_direction=('desc' if order_direction == 'asc' else 'asc')) }}">
+                                Nombre <i class="fas fa-sort"></i> 
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a href="{{ url_for('jya.search_jya_routes', order_by='lastname', order_direction=('desc' if order_direction == 'asc' else 'asc')) }}">
+                                Apellido <i class="fas fa-sort"></i> 
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a href="{{ url_for('jya.search_jya_routes', order_by='dni', order_direction=('desc' if order_direction == 'asc' else 'asc')) }}">
+                                DNI <i class="fas fa-sort"></i> 
+                            </a>
+                            
+                        </th>
+                        <th scope="col">
+                            Acciones
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="jya-list">
+                    {% for jya in jyas %}
+                    <tr>
+                        <td>{{ jya.name }}</td>
+                        <td>{{ jya.lastname }}</td>
+                        <td>{{ jya.dni }}</td>
+                        <td>
+                            {%if has_permission('jya_show', session['role'])%}
+                                <button class="btn btn-custom btn-add" title="ver info" onclick="detail({{ jya.id }})">
+                                    <i class="fa-solid fa-info"></i>
+                                </button>
+                            {% endif %}
+                            {%if has_permission('jya_destroy', session['role'])%}
+                                <button class="btn btn-custom btn-delete" title="eliminar" onclick="deleteJya({{ jya.id }})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            {% endif %}
+                            <a href="{{ url_for('jya.view_jya_documents', id=jya.id) }}" class="btn btn-custom btn-documents">
+                                <i class="fa-regular fa-file"></i>
+                            </a>
+                        </td>
+                    </tr>       
+                    {% else %}
+                    <tr>
+                        <td colspan="16">No se encontraron registros de J&A.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if start_page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('jya.search_jya_routes', page=1, name=request.args.get('name'), lastname=request.args.get('lastname'), order_by=order_by, order_direction=order_direction) }}" aria-label="Primera">
+                        <span aria-hidden="true">&laquo;&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('jya.search_jya_routes', page=page-1, name=request.args.get('name'), lastname=request.args.get('lastname'), order_by=order_by, order_direction=order_direction) }}" aria-label="Anterior">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% for p in range(start_page, end_page+1) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('jya.search_jya_routes', page=p, name=request.args.get('name'), lastname=request.args.get('lastname'), order_by=order_by, order_direction=order_direction) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                {% if page < total_pages %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('jya.search_jya_routes', page=page+1, name=request.args.get('name'), lastname=request.args.get('lastname'), order_by=order_by, order_direction=order_direction) }}" aria-label="Siguiente">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% if end_page < total_pages %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('jya.search_jya_routes', page=total_pages, name=request.args.get('name'), lastname=request.args.get('lastname'), order_by=order_by, order_direction=order_direction) }}" aria-label="Última">
+                        <span aria-hidden="true">&raquo;&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+
+
+    <div class="btn-container">
+        {%if has_permission('jya_new', session['role'])%}
+            <button class="btn btn-success" onclick="showCreateJyaModal()">Agregar J&A</button>
+        {% endif %}
+    </div>
+</div>
+            <!-- Modal para Crear J&A -->
+<div class="modal fade" id="jyaModal" tabindex="-1" role="dialog" aria-labelledby="jyaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="jyaModalLabel">Editar J&A</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="jya-form">
+                    <input type="hidden" id="jya-id">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-name">Nombre</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-name" name="name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-lastname">Apellido</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-lastname" name="lastname">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-dni">DNI</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-dni" name="dni">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-birthday">Fecha de Nacimiento</label>
+                            <input type="date" class="form-control" id="jya-birthday" name="birthday">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-place_of_birth">Lugar de Nacimiento</label>
+                            <input type="text" class="form-control" id="jya-place_of_birth" name="place_of_birth">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-address">Dirección</label>
+                            <input type="text" class="form-control" id="jya-address" name="address">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-phone">Teléfono</label>
+                            <input type="text" title="Solo se permiten numeros y guiones" pattern="[\d\-]+" class="form-control" id="jya-phone" name="phone">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-scholarship">Beca</label>
+                            <select class="form-control" id="jya-scholarship" name="scholarship">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-scholarship_rate">Porcentaje de Beca</label>
+                            <input type="number" class="form-control" id="jya-scholarship_rate" name="scholarship_rate">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-handicapped_certificate">Certificado de Discapacidad</label>
+                            <select class="form-control" id="jya-handicapped_certificate" name="handicapped_certificate">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-handicapped_reason">Razón de Discapacidad</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-handicapped_reason" name="handicapped_reason">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-CUA_apply">Aplica a CUA</label>
+                            <select class="form-control" id="jya-CUA_apply" name="CUA_apply">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-CUA_desc">Descripción de CUA</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-CUA_desc" name="CUA_desc">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-pension_benefit">Beneficio de Pensión</label>
+                            <select class="form-control" id="jya-pension_benefit" name="pension_benefit">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-pension_desc">Descripción de Pensión</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-pension_desc" name="pension_desc">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-insurance">Obra Social</label>
+                            <input type="text" class="form-control" id="jya-insurance" name="insurance">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-afilliate_number">Número de Afiliado</label>
+                            <input type="text" class="form-control" id="jya-afilliate_number" name="afilliate_number">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-curatela">Curatela</label>
+                            <select class="form-control" id="jya-curatela" name="curatela">
+                                <option value="false">No</option>
+                                <option value="true">Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-insurance_desc">Descripción de Obra Social</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-insurance_desc" name="insurance_desc">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-professional_incharge">Profesionales que lo atienden</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-professional_incharge" name="professional_incharge">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-emergency_name">Nombre del contacto</label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-emergency_name" name="emergency_name">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jya-emergency_phone">Telefono</label>
+                            <input type="text" class="form-control" id="jya-emergency_phone" name="emergency_phone">
+                        </div>
+                        <div class="form-group col-md-6 mb-3">
+                            <label for="jya-emergency_relation">Familiar </label>
+                            <input type="text" title="Solo se permiten letras y espacios" pattern="[a-zA-Z\s]+" class="form-control" id="jya-emergency_relation" name="emergency_relation">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-primary" form="jya-form">Guardar cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+    <script>
+        function showCreateJyaModal() {
+            document.getElementById('jya-id').value = '';
+            document.getElementById('jya-form').reset();
+            new bootstrap.Modal(document.getElementById('jyaModal')).show();
+        }
+
+    
+
+        function detail(id){
+            const url= "{{ url_for('jya.detail', jya_id=0)}}".replace('0', id)
+            window.location.href= url
+        }
+
+
+        document.getElementById('jya-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('jya-id').value;
+            const method = id ? 'PUT' : 'POST';
+            const url = id 
+                ? "{{ url_for('jya.update_jya_route', id=0) }}".replace('0', id) 
+                : "{{ url_for('jya.create_jya_route') }}";
+
+        
+            const data = {
+                name: document.getElementById('jya-name').value,
+                lastname: document.getElementById('jya-lastname').value,
+                
+                dni: document.getElementById('jya-dni').value,
+                birthday: document.getElementById('jya-birthday').value,
+                place_of_birth: document.getElementById('jya-place_of_birth').value,
+                address: document.getElementById('jya-address').value,
+                phone: document.getElementById('jya-phone').value,
+                scholarship: document.getElementById('jya-scholarship').value === 'true',
+                scholarship_rate: document.getElementById('jya-scholarship_rate').value,
+                handicapped_certificate: document.getElementById('jya-handicapped_certificate').value === 'true',
+                handicapped_reason: document.getElementById('jya-handicapped_reason').value,
+                CUA_apply: document.getElementById('jya-CUA_apply').value === 'true',
+                CUA_desc: document.getElementById('jya-CUA_desc').value,
+                pension_benefit: document.getElementById('jya-pension_benefit').value === 'true',
+                pension_desc: document.getElementById('jya-pension_desc').value,
+                insurance: document.getElementById('jya-insurance').value,
+                afilliate_number: document.getElementById('jya-afilliate_number').value,
+                curatela: document.getElementById('jya-curatela').value === 'true',
+                insurance_desc: document.getElementById('jya-insurance_desc').value,
+                professional_incharge: document.getElementById('jya-professional_incharge').value,
+                emergency_relation : document.getElementById('jya-emergency_relation').value,
+                emergency_phone: document.getElementById('jya-emergency_phone').value,
+                emergency_name: document.getElementById('jya-emergency_name').value
+            };
+        
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Error al guardar el registro de J&A');
+                }
+                return response.json();
+            })
+            .then(() => {
+                location.reload();
+            })
+            .catch(error => {
+                alert('Hubo un error al guardar el registro de J&A: ' + error.message);
+            });
+        });
+        
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toISOString().split('T')[0];
+        }
+
+        function deleteJya(id) {
+            const url = "{{ url_for('jya.delete_jya_route', id=0) }}".replace('0', id);
+            
+            Swal.fire({
+                title: '¿Estás seguro de eliminar el J&A?',
+                text: "No podrás revertir esta acción!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Sí, eliminar!',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(url, { method: 'DELETE' })
+                        .then(response => {
+                            if (response.ok) {
+                                Swal.fire(
+                                    'Eliminado!',
+                                    'El registro ha sido eliminado.',
+                                    'success'
+                                ).then(() => {
+                                    window.location.reload();
+                                });
+                            } else {
+                                Swal.fire(
+                                    'Error!',
+                                    'Hubo un problema al eliminar el registro.',
+                                    'error'
+                                );
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            Swal.fire(
+                                'Error!',
+                                'Hubo un problema al eliminar el registro.',
+                                'error'
+                            );
+                        });
+                }
+            });
+        }
+    </script>
+
+    {% endblock %}

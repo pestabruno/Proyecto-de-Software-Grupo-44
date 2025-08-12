@@ -1,0 +1,35 @@
+@import url('layout.css');
+
+#content-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.error-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    width: 60%;
+    height: 100vh;
+    background-color: transparent;
+    color: var(--darkt);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.light .error-container {
+    background-color: transparent;
+    color: var(--lightt);
+}
+
+.error-container p a{
+    color: green;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.light .error-container p a{
+    color: orange;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}

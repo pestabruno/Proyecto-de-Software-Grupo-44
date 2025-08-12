@@ -1,0 +1,1023 @@
+{% extends "layout.html" %}
+{% block title %}Equipo - CEDICA{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='equipo.css') }}">
+{% endblock %}
+
+{% block body_class %}equipo-body{% endblock %}
+{% block content_class %}equipo-container{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+    <div class="header-container">
+        <h1 class="page-title">Sistema de administración de empleados</h1>
+        <div class="search-filter-container">
+
+            {% if query %}
+                <input type="text" class="form-control search-input" placeholder="nombre, apellido, dni, email..., " id="searchInput" value="{{ query }}">
+            {% else %}
+                <input type="text" class="form-control search-input" placeholder="nombre, apellido, dni, email..., " id="searchInput">
+            {% endif %}
+        </div>
+        <div class="dropdown" id="filter-job-dd">
+            <button id="jobFilterBtn" class="btn btn-custom btn-filter dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-filter"></i> Puesto Laboral
+            </button>
+            <ul class="dropdown-menu" id="filter-dropdown-menu" aria-labelledby="jobFilterBtn">
+                <li><a class="dropdown-item" href="#" data-job-id="all">Todas los puestos laborales</a></li>
+                <li><a class="dropdown-item" href="#" data-job-id="0">Sin puesto laboral asignado</a></li>
+                {% for trabajo in trabajos %}
+                <li><a class="dropdown-item" href="#" data-job-id="{{ trabajo.id }}">{{ trabajo.position }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <button id="clearJobFilterBtn" class="btn btn-custom btn-filter d-none">
+            <i class="fas fa-times"></i> Limpiar puesto laboral
+        </button>
+    </div>
+
+    <div id="table-equipo">
+
+        <div class="table-responsive">
+            {% if empleados %}
+            <table class="table table-striped table-hover table-custom">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="activo">
+                            Estado <i class="fas fa-sort"></i> 
+                            <span class="sort-icon"></span>
+                        </th>
+                        {% for key in empleados[0].keys() %}
+                            {% if key not in ['id', 'user_id', 'created_at', 'updated_at', 'activo', 'usuario', 'documentos'] %}
+                                {% if key in ['email', 'dni', 'nombre', 'apellido'] %}
+                                    <th class="sortable" data-sort="{{ key }}">
+                                        {{ key|pascalcase }} <i class="fas fa-sort"></i> 
+                                        <span class="sort-icon"></span>
+                                    </th>
+                                {% else %}
+                                    <th>{{ key|pascalcase }}</th>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for employee in empleados %}
+                    <tr>
+                        <td>
+                            {%if has_permission('team_update', session['role'])%}
+                                {% if employee.activo %}
+                                    <button type="button" class="btn btn-danger">
+                                        <i class="bi bi-person-x-fill"></i> Desactivar
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-success">
+                                        <i class="bi bi-person-check-fill"></i> Activar
+                                    </button>
+                                {% endif %}
+                            {%else%}
+                                {% if employee.activo %}
+                                    <button type="button" class="btn btn-danger" disabled>
+                                        <i class="bi bi-person-x-fill"></i> Desactivar
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-success" disabled>
+                                        <i class="bi bi-person-check-fill"></i> Activar
+                                    </button>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        {% for key, value in employee.items() %}
+                            {% if key not in ['id', 'user_id', 'created_at', 'updated_at', 'activo', 'usuario', 'documentos'] %}
+                                <td>
+                                    {% if value is none %}
+                                        -
+                                        {% elif value is iterable and not value is string %}
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-secondary popover-button"
+                                                data-bs-toggle="popover"
+                                                data-bs-trigger="hover focus"
+                                                title="{% if key == 'profesiones' %}Profesiones
+                                                        {% elif key == 'puestos laborales' %}Puestos Laborales
+                                                        {% endif %}"
+                                                {% if key == 'profesiones' %} 
+                                                    data-bs-content="{{ value | map(attribute='name') | join(', ') }}"
+                                                {% elif key == 'puestos laborales' %}
+                                                    data-bs-content="{{ value | map(attribute='position') | join(', ') }}"
+                                                {% endif %}
+                                                    data-bs-placement="top">
+                                            {% if key == 'profesiones' %}
+                                                Ver ({{ value | length }})
+                                            {% elif key == 'puestos laborales' %}
+                                                Ver ({{ value | length }})
+                                            {% endif %}
+                                        </button> 
+                                    {% else %}
+                                        {{ value }}
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="button-container-equipo">
+                            <button class="btn btn-custom btn-edit" onclick="seeEmployeeDetails({{employee['id']}})">
+                                <i class="fa-solid fa-circle-info"></i>
+                            </button>
+                            {%if has_permission('team_destroy', session['role'])%}
+                            <button class="btn btn-custom btn-delete" data-employee-id="{{ employee['id'] }}">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                            {% endif %}
+                            <div class="dropdown actions position-static">
+                                <button class="btn btn-custom btn-more dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fa-solid fa-list"></i>
+                                </button>
+                                <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                    <li><button class="dropdown-item" onclick="viewDocuments({{employee['id']}})" id="viewFilesOption">Ver Documentos</button></li>
+                                    <li><button class="dropdown-item" onclick="paymentRegister({{employee['id']}})">Registrar pago de honorarios</button></li>
+                                    {% if employee['usuario'] %}
+                                        <li><button class="dropdown-item" onclick="seeUserAccount('{{ employee['email'] }}')">Ver Usuario</button></li>
+                                    {% endif %}
+
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+    
+            
+            {% else %}
+            <p>No hay empleados registrados.</p>
+            {% endif %}
+        </div>
+        {%if empleados %}
+        <div class="pager-container">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="#" 
+                            data-current-page="{{ current_page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-job="{{ job|default('', true)|e }}"
+                            onclick="handlePreviousPage(this)"
+                            aria-label="Previous" 
+                            {% if current_page == 1 %}disabled{% endif %}>
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    
+                    {% for page in range(start_page, end_page + 1) %}
+                        <li class="page-item {% if page == current_page %}active{% endif %}">
+                            <a class="page-link" href="#" 
+                            data-page="{{ page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-job="{{ job|default('', true)|e }}"
+                            onclick="handlePageClick(this)">
+                                {{ page }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                    
+                    <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+                            <a class="page-link" href="#" 
+                            data-current-page="{{ current_page }}"
+                            data-query="{{ query|default('', true)|e }}"
+                            data-sort="{{ sort|default('', true)|e }}"
+                            data-order="{{ order|default('', true)|e }}"
+                            data-job="{{ job|default('', true)|e }}"
+                            onclick="handleNextPage(this)"
+                            aria-label="Next" 
+                            {% if current_page == total_pages %}disabled{% endif %}>
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="btn-container">
+        {%if has_permission('team_new', session['role'])%}
+        <button class="btn btn-custom btn-add" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="fas fa-plus"></i> Añadir Empleado
+        </button>
+        <button class="btn btn-custom btn-manage" data-bs-toggle="modal" data-bs-target="#professionsJobsModal">
+            <i class="fas fa-cogs"></i> Gestión Profesiones y Trabajos
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="professionsJobsModal" tabindex="-1" aria-labelledby="professionsJobsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="professionsJobsModalLabel">Gestión de Profesiones y Trabajos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6 d-flex flex-column">
+                        <h6>Profesiones</h6>
+                        <div class="list-group-container flex-grow-1 overflow-auto mb-3" style="max-height: 300px;">
+                            <ul class="list-group" id="professionsList">
+                                {% for profession in profesiones %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center" data-id="{{profession.id}}">
+                                    {{ profession.nombre }}
+                                    <div class="item-actions">
+                                        <button class="btn btn-sm btn-primary edit-item"><i class="bi bi-pencil"></i></button>
+                                        <button class="btn btn-sm btn-danger delete-item"><i class="bi bi-trash"></i></button>
+                                    </div> 
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="newProfession" placeholder="Nombre de profesión nueva">
+                            <button class="btn btn-success" type="button" id="addProfession">Agregar</button>
+                        </div>
+                    </div>
+                    <div class="col-md-6 d-flex flex-column">
+                        <h6>Trabajos dentro de CEDICA</h6>
+                        <div class="list-group-container flex-grow-1 overflow-auto mb-3" style="max-height: 300px;">
+                            <ul class="list-group" id="jobsList">
+                                {% for job in trabajos %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center" data-id="{{job.id}}">
+                                    {{ job.position }}
+                                    <div class="item-actions">
+                                        <button class="btn btn-sm btn-primary edit-item"><i class="bi bi-pencil"></i></button>
+                                        <button class="btn btn-sm btn-danger delete-item"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="newJob" placeholder="Nombre de trabajo nuevo">
+                            <button class="btn btn-success" type="button" id="addJob">Agregar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalLabel">Añadir Empleado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('team.equipo') }}" id="employeRegisterForm" class="employee-form">
+                    <input type="hidden" name="action" value="create_employee">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name">Nombre:</label>
+                            <input type="text" class="form-control employee-input" id="name" name="name" required pattern="[A-Za-z\s]+" title="Solo se permiten letras y espacios">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="lastname">Apellido:</label>
+                            <input type="text" class="form-control employee-input" id="lastname" name="lastname" required pattern="[A-Za-z\s]+" title="Solo se permiten letras y espacios">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="dni">DNI:</label>
+                            <input type="number" class="form-control employee-input" id="dni" name="dni" required title="Por favor, ingrese solo números">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="address">Dirección:</label>
+                            <input type="text" class="form-control employee-input" id="address" name="address" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="locality">Localidad:</label>
+                            <input type="text" class="form-control employee-input" id="locality" name="locality" required pattern="[A-Za-zÀ-ÿ\s]+" title="Solo se permiten letras, tildes y espacios">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone">Teléfono:</label>
+                            <input type="text" class="form-control employee-input" id="phone" name="phone" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email">Email:</label>
+                            <input type="email" class="form-control employee-input" id="email" name="email" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="start_date">Fecha de inicio:</label>
+                            <input type="date" class="form-control employee-input" id="start_date" name="start_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="end_date">Fecha de cese:</label>
+                            <input type="date" class="form-control employee-input" id="end_date" name="end_date">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="insurance">Seguro:</label>
+                            <input type="text" class="form-control employee-input" id="insurance" name="insurance">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="affiliate_number">Número de afiliado:</label>
+                            <input type="text" class="form-control employee-input" id="affiliate_number" name="affiliate_number">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="condition">Condición:</label>
+                            <select class="form-control employee-input" id="condition" name="condition" required>
+                                <option value="voluntariado">Voluntariado</option>
+                                <option value="personal_rentado">Personal Rentando</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-custom btn-add" id="btn-employee_register">
+                    <i class="fas fa-plus"></i> Añadir Empleado
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function attachStatusListeners() {
+    document.querySelectorAll('#table-equipo .btn-success, #table-equipo .btn-danger').forEach(button => {
+        button.addEventListener('click', function() {
+            const employeeId = this.closest('tr').querySelector('.btn-delete').getAttribute('data-employee-id');
+            const isCurrentlyActive = this.classList.contains('btn-danger');
+
+            // Disable the button during the AJAX call
+            this.disabled = true;
+
+            $.ajax({
+                url: '{{ url_for("team.equipo") }}',
+                type: 'POST',
+                data: {
+                    id: employeeId,
+                    action: 'flip_employee_status'
+                },
+                success: (response) => {
+                    if (response.success) {
+                        // Update the button
+                        if (isCurrentlyActive) {
+                            this.classList.remove('btn-danger');
+                            this.classList.add('btn-success');
+                            this.innerHTML = '<i class="bi bi-person-check-fill"></i> Activar';
+                        } else {
+                            this.classList.remove('btn-success');
+                            this.classList.add('btn-danger');
+                            this.innerHTML = '<i class="bi bi-person-x-fill"></i> Desactivar';
+                        }
+
+                        // Show success message
+                        Swal.fire('Actualizado', 'El estado del empleado ha sido actualizado.', 'success');
+                    } else {
+                        Swal.fire('Error', 'No se pudo actualizar el estado del empleado.', 'error');
+                    }
+                },
+                error: () => {
+                    Swal.fire('Error', 'Hubo un problema al comunicarse con el servidor.', 'error');
+                },
+                complete: () => {
+                    // Re-enable the button
+                    this.disabled = false;
+                }
+            });
+        });
+    });
+}
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const employeeTable = document.getElementById('table-equipo');
+    
+    employeeTable.addEventListener('click', function(event) {
+        if (event.target.classList.contains('btn-delete')) {
+            const button = event.target; // Guarda referencia al botón
+            const employeeId = button.getAttribute('data-employee-id');
+            
+            Swal.fire({
+                title: '¿Estás seguro?',
+                text: "¿Quieres eliminar este empleado? Esta acción no se puede deshacer.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    button.disabled = true; // Deshabilitar el botón durante la acción
+                    
+                    $.ajax({
+                        url: '{{ url_for("team.equipo") }}',
+                        type: 'POST',
+                        data: {
+                            id: employeeId,
+                            action: 'delete_employee',
+                            page: {{ current_page }}
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                $('#table-equipo').html(response.table_html);
+                                Swal.fire('Eliminado!', 'El empleado ha sido eliminado.', 'success');
+                            } else {
+                                Swal.fire('Error!', response.error, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('Error!', 'No se pudo eliminar el empleado.', 'error');
+                        },
+                        complete: function() {
+                            button.disabled = false; // Rehabilitar el botón después de la acción
+                        }
+                    });
+                }
+            });
+        }
+    });
+});
+</script>
+
+<script>
+    var total_pages = {{ total_pages }};
+    var current_page = 1;
+    var searchTimeout;   
+    var searchQuery = $('#searchInput').val();
+    var currentSort = '';
+    var currentOrder = 'asc';
+    var currentJobFilter = null;
+    var honorario_type_id = getHonorarioTypeId();
+
+    document.addEventListener('DOMContentLoaded', function() {
+        addSortListeners();
+        addJobFilterListeners();
+        attachStatusListeners();
+        checkUrlForJobFilter();
+
+        const professionsJobsModal = document.getElementById('professionsJobsModal');
+        let currentScroll = 0;
+        let isEditingProfession = false;
+        let isEditingJob = false;
+        let editingProfessionItem = null;
+        let editingJobItem = null;
+
+        $('#professionsJobsModal').on('shown.bs.modal', function () {
+            currentScroll = $(window).scrollTop();
+        });
+
+        professionsJobsModal.addEventListener('hidden.bs.modal', function () {
+            location.reload();
+            $(window).scrollTop(currentScroll);
+        });
+
+        function attachListeners() {
+            // Attach listeners for professions
+            document.querySelectorAll('#professionsList .edit-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const listItem = this.closest('.list-group-item');
+                    const professionName = listItem.textContent.trim();
+                    document.getElementById('newProfession').value = professionName;
+                    
+                    const addButton = document.getElementById('addProfession');
+                    addButton.textContent = 'Actualizar';
+                    addButton.classList.remove('btn-success');
+                    addButton.classList.add('btn-warning');
+                    
+                    isEditingProfession = true;
+                    editingProfessionItem = listItem;
+                });
+            });
+
+            // Attach listeners for jobs
+            document.querySelectorAll('#jobsList .edit-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const listItem = this.closest('.list-group-item');
+                    const jobName = listItem.textContent.trim();
+                    document.getElementById('newJob').value = jobName;
+                    
+                    const addButton = document.getElementById('addJob');
+                    addButton.textContent = 'Actualizar';
+                    addButton.classList.remove('btn-success');
+                    addButton.classList.add('btn-warning');
+                    
+                    isEditingJob = true;
+                    editingJobItem = listItem;
+                });
+            });
+
+            // Attach delete listeners
+            document.querySelectorAll('.delete-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const listItem = this.closest('.list-group-item');
+                    const itemName = listItem.textContent.trim();
+                    const isJob = listItem.closest('#jobsList') !== null;
+
+                    Swal.fire({
+                        title: '¿Estás seguro?',
+                        text: `¿Quieres eliminar ${isJob ? 'el trabajo' : 'la profesión'} "${itemName}"?`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#3085d6',
+                        confirmButtonText: 'Sí, eliminar',
+                        cancelButtonText: 'Cancelar'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            fetch(`/equipo/delete-profession-or-job`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    id: listItem.getAttribute('data-id'),
+                                    is_job: isJob,
+                                }),
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    listItem.remove();
+                                    Swal.fire('Eliminado', `${isJob ? 'El trabajo' : 'La profesión'} ha sido eliminado.`, 'success');
+                                } else {
+                                    Swal.fire('Error', data.error, 'error');
+                                }
+                            });
+                        }
+                    });
+                });
+            });
+        }
+
+        attachListeners();
+
+        // Handle adding/editing professions
+        document.getElementById('addProfession').addEventListener('click', function() {
+            const professionName = document.getElementById('newProfession').value;
+
+            if (!professionName) {
+                Swal.fire('Error', 'Por favor, ingresa un nombre para la profesión.', 'error');
+                return;
+            }
+
+            if (isEditingProfession) {
+                fetch(`/equipo/update-profession-or-job`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id: editingProfessionItem.getAttribute('data-id'),
+                        is_job: false,
+                        name: professionName,
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        editingProfessionItem.firstChild.textContent = professionName;
+                        Swal.fire('Actualizado', 'La profesión ha sido actualizada.', 'success');
+                        
+                        // Reset the form
+                        document.getElementById('newProfession').value = '';
+                        this.textContent = 'Agregar';
+                        this.classList.remove('btn-warning');
+                        this.classList.add('btn-success');
+                        isEditingProfession = false;
+                        editingProfessionItem = null;}
+                    else {
+                        Swal.fire('Error', data.error, 'error');
+                    }
+                });
+            } else {
+                fetch(`/equipo/add-profession-or-job`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        is_job: false,
+                        name: professionName,
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        var id = data.id;
+                        const newItem = document.createElement('li');
+                        newItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                        newItem.setAttribute('data-id', id);
+                        newItem.innerHTML = `
+                            ${professionName}
+                            <div class="item-actions">
+                                <button class="btn btn-sm btn-primary edit-item"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-danger delete-item"><i class="bi bi-trash"></i></button>
+                            </div>
+                        `;
+                        document.getElementById('professionsList').appendChild(newItem);
+                        document.getElementById('newProfession').value = '';
+                        Swal.fire('Agregado', 'La nueva profesión ha sido agregada.', 'success');
+                        attachListeners();
+                    } else {
+                        Swal.fire('Error', data.error, 'error');
+                    }
+                });
+            }
+            
+            attachListeners();
+        });
+
+        // Handle adding/editing jobs
+        document.getElementById('addJob').addEventListener('click', function() {
+            const jobName = document.getElementById('newJob').value;
+
+            if (!jobName) {
+                Swal.fire('Error', 'Por favor, ingresa un nombre para el trabajo.', 'error');
+                return;
+            }
+
+            if (isEditingJob) {
+                fetch(`/equipo/update-profession-or-job`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id: editingJobItem.getAttribute('data-id'),
+                        is_job: true,
+                        name: jobName,
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        editingJobItem.firstChild.textContent = jobName;
+                        Swal.fire('Actualizado', 'El trabajo ha sido actualizado.', 'success');
+                        
+                        // Reset the form
+                        document.getElementById('newJob').value = '';
+                        this.textContent = 'Agregar';
+                        this.classList.remove('btn-warning');
+                        this.classList.add('btn-success');
+                        isEditingJob = false;
+                        editingJobItem = null;
+                    } else {
+                        Swal.fire('Error', data.error, 'error');
+                    }
+                });
+            } else {
+                fetch(`/equipo/add-profession-or-job`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        is_job: true,
+                        name: jobName,
+                    }),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let id = data.id;
+                        const newItem = document.createElement('li');
+                        newItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+                        newItem.setAttribute('data-id', id);
+                        newItem.innerHTML = `
+                            ${jobName}
+                            <div class="item-actions">
+                                <button class="btn btn-sm btn-primary edit-item"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-danger delete-item"><i class="bi bi-trash"></i></button>
+                            </div>
+                        `;
+                        document.getElementById('jobsList').appendChild(newItem);
+                        document.getElementById('newJob').value = '';
+                        Swal.fire('Agregado', 'El nuevo trabajo ha sido agregado.', 'success');
+                        attachListeners();
+                    } else {
+                        Swal.fire('Error', data.error, 'error');
+                    }
+                })
+            }
+            
+            attachListeners();
+        });
+
+
+    });
+
+    function checkUrlForJobFilter() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const jobParam = urlParams.get('jobFilter');
+        
+        if (jobParam) {
+            const jobElement = document.querySelector(`.dropdown-item[data-job-id="${jobParam}"]`);
+            if (jobElement) {
+                applyJobFilter(jobParam, jobElement.textContent);
+            }
+        }
+    }
+
+    function addSortListeners() {
+        const headers = document.querySelectorAll('th.sortable');
+        headers.forEach(header => {
+            header.addEventListener('click', function() {
+                const sort = this.getAttribute('data-sort');
+                if (currentSort === sort) {
+                    currentOrder = currentOrder === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSort = sort;
+                    currentOrder = 'asc';
+                }
+                loadPage(1, searchQuery, currentSort, currentOrder, currentJobFilter);
+                updateSortIcons(this);
+            });
+        });
+    }
+
+    function addJobFilterListeners() {
+        const jobFilterBtn = document.getElementById('jobFilterBtn');
+        const clearJobFilterBtn = document.getElementById('clearJobFilterBtn');
+        const dropdownItems = document.querySelectorAll('#content-container #filter-dropdown-menu .dropdown-item');
+
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const jobId = this.getAttribute('data-job-id');
+                
+                if (jobId === 'all') {
+                    clearJobFilter();
+                } else {
+                    applyJobFilter(jobId, this.textContent);
+                }
+            });
+        });
+
+        clearJobFilterBtn.addEventListener('click', clearJobFilter);
+    }
+
+    function applyJobFilter(jobId, jobName) {
+        currentJobFilter = jobId;
+        document.getElementById('jobFilterBtn').classList.add('d-none');
+        document.getElementById('clearJobFilterBtn').classList.remove('d-none');
+        document.getElementById('clearJobFilterBtn').textContent = `Limpiar filtro: ${jobName}`;
+        
+        loadPage(1, searchQuery, currentSort, currentOrder, currentJobFilter);
+    }
+
+    function clearJobFilter() {
+        currentJobFilter = null;
+        document.getElementById('jobFilterBtn').classList.remove('d-none');
+        document.getElementById('clearJobFilterBtn').classList.add('d-none');
+        
+        loadPage(1, searchQuery, currentSort, currentOrder, currentJobFilter);
+    }
+
+    function updateSortIcons(clickedHeader) {
+        const headers = document.querySelectorAll('th.sortable');
+        headers.forEach(header => {
+            header.querySelector('.sort-icon').textContent = '';
+        });
+        
+        const icon = clickedHeader.querySelector('.sort-icon');
+        icon.textContent = currentOrder === 'asc' ? '▲' : '▼';
+    }
+
+    function loadPage(page, query, sort, order, jobFilter) {
+        if (page < 1 || page > total_pages) {
+            return;
+        }
+        var currentScroll = $(window).scrollTop();
+        $.ajax({
+            url: '/equipo/page',
+            type: 'GET',
+            data: { 
+                page: page, 
+                query: query, 
+                sort: sort, 
+                order: order,
+                job: jobFilter
+            },  
+            success: function(data) {
+                $('#table-equipo').html(data.table_html);
+                var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+                var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+                    return new bootstrap.Popover(popoverTriggerEl);
+                });
+                if(data.total_pages > 0){
+                    current_page = data.current_page; 
+                    total_pages = data.total_pages;
+                }
+                $(window).scrollTop(currentScroll);
+                attachStatusListeners();
+                addSortListeners();
+            },
+        });
+    }
+
+    $('#searchInput').on('input', function() {
+        let inputVal = $(this).val(); 
+
+        clearTimeout(searchTimeout);
+
+        searchTimeout = setTimeout(function() {
+            searchQuery = inputVal;
+            loadPage(1, searchQuery, currentSort, currentOrder, currentJobFilter); 
+        }, 300); 
+    });
+
+    function seeEmployeeDetails(employeeId) {
+        let url = window.location.href;
+        let state = JSON.stringify({
+            scrollPosition: window.pageYOffset,
+            current_page: {{ current_page }},
+            searchQuery: searchQuery,
+            sort: currentSort,
+            order: currentOrder,
+            jobFilter: currentJobFilter,
+        });
+        savePageState(url, state);
+        window.location.href = `/equipo/detalles-empleado?id=${employeeId}`;
+    }
+
+
+    function viewDocuments(employeeId) {
+        let url = window.location.href;
+        let state = JSON.stringify({
+            scrollPosition: window.pageYOffset,
+            current_page: {{ current_page }},
+            searchQuery: searchQuery,
+            sort: currentSort,
+            order: currentOrder,
+            jobFilter: currentJobFilter,
+        });
+
+        savePageState(url, state);
+        window.location.href = `/equipo/mostrar-archivos?employee_id=${employeeId}`;
+    }
+    
+
+
+    function paymentRegister(employeeId){
+        localStorage.setItem('newHonorario', JSON.stringify({
+            payment_type: honorario_type_id,
+            beneficiary_id: employeeId,
+        }));
+        window.open("{{url_for('payments.pagos')}}", "_blank");
+    }
+
+    function seeUserAccount(email){
+        localStorage.setItem('searchAccount', email);
+        window.open("{{url_for('user_admin.usuarios')}}", "_blank");
+    }
+
+
+
+    function getHonorarioTypeId(){
+        fetch(`{{url_for("payments.get_payment")}}?name=Honorarios`)
+        .then(response => response.json())
+                .then(data => {
+                    if (data.id) {
+                        honorario_type_id = data.id;
+                    } else {
+                        Swal.fire('Error', 'No se pudo cargar la información del pago.', 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Error', 'Hubo un problema al comunicarse con el servidor.', 'error');
+                });
+    }
+
+    function handlePreviousPage(element) {
+        var currentPage = parseInt(element.getAttribute('data-current-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var job = element.getAttribute('data-job');
+
+        loadPage(currentPage - 1, query, sort, order, job);
+    }
+
+    function handleNextPage(element){
+        var currentPage = parseInt(element.getAttribute('data-current-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var job = element.getAttribute('data-job');
+
+        loadPage(currentPage + 1, query, sort, order, job);
+    }
+
+    function handlePageClick(element) {
+        var page = parseInt(element.getAttribute('data-page'));
+        var query = element.getAttribute('data-query');
+        var sort = element.getAttribute('data-sort');
+        var order = element.getAttribute('data-order');
+        var job = element.getAttribute('data-job');
+
+        loadPage(page, query, sort, order, job);
+    }
+
+    function updatePagination(currentPage, totalPages) {
+        // Actualizar la paginación si es necesario
+        // Este es solo un ejemplo, ajústalo según tus necesidades
+        $('.pagination .page-item').removeClass('active');
+        $('.pagination .page-item').each(function() {
+            var pageNum = parseInt($(this).find('.page-link').attr('data-page'));
+            if (pageNum === currentPage) {
+                $(this).addClass('active');
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modal = document.getElementById('addModal');
+        const form = document.getElementById('employeRegisterForm');
+        const submitButton = document.getElementById('btn-employee_register');
+
+        submitButton.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            if (form.checkValidity()) {
+                submitForm();
+            } else {
+                form.reportValidity();
+            }
+        });
+
+        function submitForm() {
+            const formData = new FormData(form);
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                    bootstrapModal.hide();
+                } else {
+                    throw new Error('Error en la respuesta del servidor');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        }
+
+        // Prevenir que el modal se cierre al hacer clic fuera o presionar ESC
+        modal.addEventListener('hide.bs.modal', function (event) {
+            // Si el formulario está en proceso de envío, prevenir que se cierre
+            if (form.classList.contains('submitting')) {
+                event.preventDefault();
+            }
+        });
+    });
+
+</script>
+
+<script>
+    document.getElementById('btn-employee_register').addEventListener('click', function() {
+        // Obtiene el formulario
+        var form = document.getElementById('employeRegisterForm');
+
+        // Verifica si el formulario es válido
+        if (form.checkValidity()) {
+            // Si es válido, envía el formulario
+            form.submit();
+        } else {
+            // Si no es válido, muestra los errores de validación en los campos
+            form.reportValidity();
+        }
+    });
+</script>
+
+{% endblock %}
+
+
+
+

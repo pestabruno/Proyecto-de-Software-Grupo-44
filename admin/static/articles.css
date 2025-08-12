@@ -1,0 +1,154 @@
+@import url('layout.css');
+
+body {
+    padding: 0;
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.container {
+    max-width: 100%;
+    padding: 20px;
+}
+
+.header-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin: 0;
+}
+
+.search-input {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    height: 38px;
+    border: 1px solid var(--color-text);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.table-responsive {
+    max-height: 600px;
+    overflow-y: auto;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    border-radius: 10px;
+    border: 1px solid var(--color-dark-stone-gray);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.table-custom {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-custom th,
+.table-custom td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-dark-stone-gray);
+}
+
+.table-custom th {
+    font-weight: bold;
+    background-color: var(--color-bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.btn-custom {
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.btn-edit {
+    background-color: var(--btn-edit);
+    color: #000;
+}
+
+.btn-delete {
+    background-color: var(--btn-delete);
+    color: #000;
+}
+
+.btn-add {
+    background-color: var(--btn-add);
+    color: #000;
+}
+
+.btn-filter {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    border: 2px solid var(--color-bg);
+}
+
+.btn-edit:hover, .btn-delete:hover, .btn-add:hover, .btn-filter:hover {
+    transform: scale(1.1);
+}
+
+.modal-content {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--color-dark-stone-gray);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--color-dark-stone-gray);
+}
+
+.pager-container {
+    margin-top: 20px;
+}
+
+.pagination {
+    justify-content: center;
+}
+
+.page-link {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    border: none;
+    margin: 0 4px;
+}
+
+.page-link:hover {
+    background-color: var(--color-dark-stone-gray);
+    color: var(--color-bg);
+}
+
+.page-item.active .page-link {
+    background-color: var(--color-bg);
+    color: var(--bs-primary);
+    text-decoration: underline;
+}
+
+.page-item.disabled .page-link {
+    visibility: hidden;
+}
+
+.text-end {
+    text-align: left !important;
+}
+
+@media (min-width: 768px) {
+    .header-container {
+        flex-direction: row;
+    }
+}
